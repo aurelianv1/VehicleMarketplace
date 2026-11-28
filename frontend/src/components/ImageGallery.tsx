@@ -8,10 +8,6 @@ type Props = {
   title: string
 }
 
-/**
- * Poza mare folosește varianta medium (800×600), miniaturile varianta thumb (400×300),
- * iar varianta full (max 1600×1200) se încarcă doar la deschiderea pe tot ecranul.
- */
 export default function ImageGallery({ images, title }: Props) {
   const sorted = [...images].sort((a, b) => a.position - b.position)
   const mainIndex = Math.max(0, sorted.findIndex((img) => img.is_main))
@@ -23,7 +19,6 @@ export default function ImageGallery({ images, title }: Props) {
   const prev = useCallback(() => setIndex((i) => (i - 1 + count) % count), [count])
   const next = useCallback(() => setIndex((i) => (i + 1) % count), [count])
 
-  // Săgețile stânga/dreapta schimbă poza, Escape închide ecranul complet
   useEffect(() => {
     if (count < 2 && !fullscreen) return
     function onKey(e: KeyboardEvent) {

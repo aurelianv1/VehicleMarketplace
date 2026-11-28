@@ -13,32 +13,20 @@ type RealtimeContextValue = {
   status: Status
   unreadCount: number
   refreshUnread: () => void
-  /** Întoarce funcția de dezabonare (de pus în cleanup-ul unui useEffect). */
   subscribe: (listener: Listener) => () => void
 }
 
 const RealtimeContext = createContext<RealtimeContextValue | null>(null)
 
-const WS_URL = API_URL.replace(/^http/, 'ws') + '/ws' // http→ws, https→wss
+const WS_URL = API_URL.replace(/^http/, 'ws') + '/ws'
 const PING_EVERY_MS = 25_000
 const MAX_RETRY_MS = 15_000
-const CLOSE_UNAUTHORIZED = 4401 // trebuie să coincidă cu backend/app/routers/ws.py
+const CLOSE_UNAUTHORIZED = 4401
 
-/**
- * O singură conexiune WebSocket pentru toată aplicația, deschisă cât timp
- * utilizatorul e logat. Prin ea vin doar notificări; mesajele se trimit prin REST.
- *
- * - autentificare: access token-ul în primul mesaj (nu în URL, ar ajunge în log-uri)
- * - token expirat (cod 4401): refresh din cookie, apoi reconectare
- * - conexiune căzută: reconectare cu pauze tot mai mari (1s, 2s, 4s … max 15s)
- * - după reconectare: eveniment „reconnected”, ca paginile să-și reîncarce datele
- */
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const userId = user?.id ?? null
 
-  // Starea ține minte utilizatorul căruia îi aparține: după logout sau schimbarea
-  // contului, valorile vechi nu se mai afișează nici măcar pentru o clipă
   const [connection, setConnection] = useState<{ userId: number | null; status: Status }>({ userId: null, status: 'offline' })
   const [unread, setUnread] = useState<{ userId: number | null; count: number }>({ userId: null, count: 0 })
   const status: Status = connection.userId === userId ? connection.status : 'offline'
@@ -76,7 +64,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     async function connect() {
       if (stopped) return
       setStatus('connecting')
-      // Tokenul din memorie poate lipsi sau fi expirat; refresh-ul îl reînnoiește din cookie
       let token = getAccessToken()
       if (!token) token = (await refreshSession())?.access_token ?? null
       if (stopped) return
@@ -103,14 +90,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           return
         }
         emit(data as RealtimeEvent)
-        refreshUnread() // un mesaj nou sau citit schimbă numărul de necitite
+        refreshUnread()
       }
 
       socket.onclose = async (e) => {
         clearInterval(pingTimer)
         if (stopped) return
         setStatus('offline')
-        if (e.code === CLOSE_UNAUTHORIZED) await refreshSession() // token expirat → unul nou
+        if (e.code === CLOSE_UNAUTHORIZED) await refreshSession()
         scheduleReconnect()
       }
     }
@@ -118,7 +105,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     connect()
 
     return () => {
-      // Logout sau demontare (inclusiv dublul montaj din StrictMode): oprim tot
       stopped = true
       clearTimeout(retryTimer)
       clearInterval(pingTimer)
@@ -146,7 +132,6 @@ export function useRealtime() {
   return ctx
 }
 
-/** Ascultă evenimentele WebSocket cât timp componenta e afișată. */
 export function useRealtimeEvent(listener: Listener) {
   const { subscribe } = useRealtime()
   const latest = useRef(listener)

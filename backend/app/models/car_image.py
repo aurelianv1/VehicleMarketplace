@@ -18,7 +18,6 @@ class CarImage(Base):
         ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True
     )
 
-    # Căile sunt relative la folderul uploads/, ex: listings/42/abc123_full.jpg
     url: Mapped[str] = mapped_column(String(300), nullable=False)
     url_medium: Mapped[str | None] = mapped_column(String(300))
     url_thumb: Mapped[str | None] = mapped_column(String(300))

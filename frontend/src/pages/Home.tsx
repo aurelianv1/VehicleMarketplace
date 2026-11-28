@@ -19,13 +19,9 @@ import type { ListingCard as Listing, Page, SortOption } from '../types'
 
 const isSort = (v: string | null): v is SortOption => v !== null && v in SORT_LABELS
 
-/**
- * Filtrele, sortarea și pagina stau în URL (?brand=BMW&page=2), nu în state:
- * linkul se poate trimite cuiva, iar butonul Back revine la căutarea anterioară.
- */
 export default function Home() {
   usePageTitle(null)
-  const notice = useFlashNotice() // ex. „Anunțul a fost șters.” după o ștergere de administrator
+  const notice = useFlashNotice()
   const { user, initializing } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -42,7 +38,6 @@ export default function Home() {
 
   const queryKey = searchParams.toString()
 
-  // Caruselul: anunțurile promovate (plătite prin Stripe); dacă nu există, cele mai noi 5
   useEffect(() => {
     listingsApi
       .search({ per_page: '8', promoted: 'true' })
@@ -52,15 +47,13 @@ export default function Home() {
           : { title: 'Anunțuri noi', items: (await listingsApi.search({ per_page: '5', sort: 'recent' })).items },
       )
       .then(setFeatured)
-      .catch(() => {}) // fără carusel dacă cererea eșuează; lista de mai jos are propriul mesaj de eroare
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
-    // Așteptăm să știm dacă e cineva logat: altfel cererea pleacă fără token
-    // și inimile de la favorite apar goale chiar dacă anunțul e salvat.
     if (initializing) return
 
-    let cancelled = false // ignoră răspunsurile vechi dacă utilizatorul a schimbat filtrul între timp
+    let cancelled = false
     setLoading(true)
     setError(null)
 
@@ -79,7 +72,6 @@ export default function Home() {
     return () => {
       cancelled = true
     }
-    // queryKey acoperă toți parametrii din URL; user?.id reîncarcă după login/logout
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryKey, initializing, user?.id])
 
@@ -89,7 +81,7 @@ export default function Home() {
       if (value.trim()) next.set(key, value.trim())
       else next.delete(key)
     }
-    if (resetPage) next.delete('page') // filtru nou → înapoi la pagina 1
+    if (resetPage) next.delete('page')
     setSearchParams(next)
   }
 
@@ -135,13 +127,12 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Doar pe prima pagină, fără filtre: altfel caruselul ar împinge rezultatele căutării în jos */}
       {page === 1 && activeFilters === 0 && <FeaturedCarousel listings={featured.items} title={featured.title} />}
 
       <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
         <aside className={`${showFilters ? 'block' : 'hidden'} lg:block`}>
           <Filters
-            key={queryKey} // URL nou (ex. Back) → formularul preia valorile din URL
+            key={queryKey}
             initial={filters}
             onApply={(values) => {
               updateParams(values)
@@ -162,7 +153,6 @@ export default function Home() {
           {loading && !data && <Spinner />}
 
           {data && data.items.length === 0 && !loading && data.total > 0 && (
-            // ?page=99 dintr-un link vechi: există anunțuri, doar nu pe pagina asta
             <div className="rounded-lg bg-white p-10 text-center ring-1 ring-slate-200">
               <p className="font-medium">Pagina {page} nu există.</p>
               <button type="button" onClick={() => goToPage(1)} className="mt-3 text-sm font-medium text-blue-600 hover:underline">
@@ -185,7 +175,6 @@ export default function Home() {
           )}
 
           {data && data.items.length > 0 && (
-            // Păstrăm rezultatele vechi (estompate) cât se încarcă cele noi, ca pagina să nu „sară”
             <div className={`transition-opacity ${loading ? 'opacity-50' : ''}`}>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {data.items.map((listing) => (

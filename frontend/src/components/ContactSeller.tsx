@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { MAX_MESSAGE_LENGTH, messagesApi } from '../api/messages'
 
-/** Caseta „Trimite mesaj” de pe pagina anunțului (doar pentru utilizatori logați, nu proprietari). */
 export default function ContactSeller({ listingId }: { listingId: number }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)

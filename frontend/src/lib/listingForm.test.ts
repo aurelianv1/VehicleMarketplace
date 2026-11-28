@@ -26,7 +26,7 @@ describe('validateListing', () => {
     expect(errors.brand).toBe('Marca este obligatoriu')
     expect(errors.price).toBe('Prețul este obligatoriu')
     expect(errors.fuel_type).toBe('Alege combustibilul')
-    expect(errors.body_type).toBeUndefined() // opțional
+    expect(errors.body_type).toBeUndefined()
   })
 
   it('respinge valori în afara intervalelor din backend', () => {
@@ -44,10 +44,10 @@ describe('validateListing', () => {
 describe('toPayload', () => {
   it('transformă valorile din formular în corpul cererii', () => {
     const payload = toPayload(valid())
-    expect(payload.brand).toBe('Dacia') // fără spațiile de la capete
-    expect(payload.price).toBe('4500.50') // virgula devine punct; rămâne string, nu float
+    expect(payload.brand).toBe('Dacia')
+    expect(payload.price).toBe('4500.50')
     expect(payload.year).toBe(2015)
-    expect(payload.body_type).toBeNull() // câmp opțional gol → null
+    expect(payload.body_type).toBeNull()
     expect(payload.color).toBeNull()
   })
 })

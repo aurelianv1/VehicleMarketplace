@@ -32,22 +32,17 @@ export default function ListingDetail() {
   const location = useLocation()
 
   const [listing, setListing] = useState<Listing | null>(null)
-  // Eroarea și telefonul afișat țin minte anunțul de care aparțin, ca la navigarea
-  // pe alt anunț să nu rămână starea de la cel vechi
   const [error, setError] = useState<{ id: string; status: number; message: string } | null>(null)
   const [phoneShownFor, setPhoneShownFor] = useState<number | null>(null)
   const current = listing && String(listing.id) === id ? listing : null
   usePageTitle(
     current ? current.title : 'Anunț',
-    // Descriere pentru Google, din datele anunțului: „BMW X3 din 2020, 72.000 km, Diesel, Brașov – 35.900 €.”
     current
       ? `${current.brand} ${current.model} din ${current.year}, ${formatKm(current.mileage_km)}, ${FUEL_LABELS[current.fuel_type]}, ${current.city} – ${formatPrice(current.price, current.currency)}. Vezi pozele și contactează vânzătorul.`
       : undefined,
   )
 
   useEffect(() => {
-    // Ca pe pagina principală: așteptăm sesiunea, pentru că de ea depind
-    // telefonul vânzătorului, inima de favorite și accesul la propriile ciorne
     if (initializing) return
 
     let cancelled = false
@@ -89,7 +84,6 @@ export default function ListingDetail() {
   }
 
   if (currentError) return <div className="py-10"><ErrorMessage message={currentError.message} /></div>
-  // Și când se schimbă anunțul (alt id), cât timp îl încărcăm pe cel nou
   if (!listing || String(listing.id) !== id) return <Spinner />
 
   const isOwner = user?.id === listing.owner.id
@@ -128,7 +122,6 @@ export default function ListingDetail() {
       )}
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
-        {/* Pe mobil ordinea e: galerie → preț/vânzător → detalii; pe desktop prețul stă în dreapta */}
         <div className="min-w-0 lg:col-start-1">
           <ImageGallery key={listing.id} images={listing.images} title={listing.title} />
         </div>
@@ -154,7 +147,6 @@ export default function ListingDetail() {
                 Editează anunțul
               </Link>
             )}
-            {/* Backend-ul permite ștergerea proprietarului și adminului (_require_owner); butonul doar o expune */}
             {isOwner && listing.status === 'active' && (
               <PromoteButton listingId={listing.id} promotedUntil={listing.promoted_until} />
             )}
@@ -166,7 +158,6 @@ export default function ListingDetail() {
             <p className="mt-1 font-semibold">{listing.owner.full_name}</p>
             <p className="text-sm text-slate-500">Membru din {formatDate(listing.owner.created_at)}</p>
 
-            {/* Telefonul vine de la server doar pentru utilizatorii autentificați (anti-roboți) */}
             {!isOwner && (
               <div className="mt-4">
                 {!user ? (
@@ -212,7 +203,6 @@ export default function ListingDetail() {
         <div className="min-w-0 lg:col-start-1">
           <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
             <h2 className="mb-3 text-lg font-semibold">Detalii</h2>
-            {/* Tabel: date de tip „caracteristică – valoare”, citite corect și de cititoarele de ecran */}
             <table className="specs-table w-full text-sm">
               <caption className="sr-only">Specificațiile mașinii</caption>
               <tbody>
@@ -233,7 +223,6 @@ export default function ListingDetail() {
           {listing.description && (
             <section className="mt-6 rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
               <h2 className="mb-3 text-lg font-semibold">Descriere</h2>
-              {/* whitespace-pre-line păstrează rândurile noi scrise de vânzător; textul e escapat de React */}
               <p className="text-sm leading-relaxed whitespace-pre-line text-slate-700">{listing.description}</p>
             </section>
           )}

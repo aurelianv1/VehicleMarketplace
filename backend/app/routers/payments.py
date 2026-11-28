@@ -128,5 +128,5 @@ async def stripe_webhook(request: Request, db: DbSession) -> dict[str, bool]:
             payment = pay.confirm(db, session_id)
             log_action("payment.webhook", payment.user_id, payment=payment.id, status=payment.status.value)
         except pay.PaymentError:
-            pass  # sesiune creată în alt mediu (ex. alt server de test): o ignorăm
+            pass
     return {"received": True}

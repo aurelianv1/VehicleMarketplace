@@ -33,7 +33,6 @@ export default function Register() {
     e.preventDefault()
     setError(null)
 
-    // Aceleași reguli ca în backend (UserCreate), dar cu mesaje în română
     if (form.full_name.trim().length < 2) return setError('Numele trebuie să aibă minim 2 caractere')
     if (form.password.length < 8) return setError('Parola trebuie să aibă minim 8 caractere')
     if (new TextEncoder().encode(form.password).length > 72)
@@ -54,7 +53,6 @@ export default function Register() {
       navigate(from, { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Înregistrarea a eșuat')
-      // Un cod se poate folosi o singură dată, deci după orice eroare cerem altul
       setCaptchaKey((k) => k + 1)
     } finally {
       setSubmitting(false)

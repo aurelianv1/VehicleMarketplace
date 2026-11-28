@@ -34,10 +34,6 @@ services:
     volumes:
       - pgadmindata:/var/lib/pgadmin:Z
 
-  # ---- Versiunea de producție (Apache + aplicația), pentru verificare locală ----
-  # docker compose --profile prod up --build   →   http://localhost:8080
-  # Are bază de date PROPRIE (db-prod, în memorie): la pornire poate rula seed.py,
-  # care șterge tot, iar datele din baza de dezvoltare nu trebuie atinse.
   db-prod:
     image: postgres:16-alpine
     profiles: ["prod"]

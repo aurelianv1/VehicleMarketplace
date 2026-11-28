@@ -11,11 +11,6 @@ import type { Payment } from '../types'
 
 const MAX_ATTEMPTS = 5
 
-/**
- * Stripe trimite utilizatorul aici după plată, cu ?session_id=... Nu ne bazăm pe faptul
- * că a ajuns pe această pagină (oricine o poate deschide): cerem serverului să verifice
- * la Stripe dacă plata e confirmată. Dacă Stripe încă procesează, mai întrebăm de câteva ori.
- */
 export default function PaymentSuccess() {
   usePageTitle('Plată')
   const [params] = useSearchParams()

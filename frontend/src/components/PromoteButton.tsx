@@ -10,11 +10,6 @@ type Props = {
   promotedUntil: string | null
 }
 
-/**
- * Pe pagina propriului anunț activ: plata promovării prin Stripe Checkout.
- * Butonul doar cere serverului o sesiune de plată și duce utilizatorul pe pagina
- * Stripe; datele cardului se introduc acolo, nu în aplicația noastră.
- */
 export default function PromoteButton({ listingId, promotedUntil }: Props) {
   const [config, setConfig] = useState<PaymentsConfig | null>(null)
   const [busy, setBusy] = useState(false)
@@ -24,14 +19,14 @@ export default function PromoteButton({ listingId, promotedUntil }: Props) {
     paymentsApi.config().then(setConfig).catch(() => {})
   }, [])
 
-  if (!config?.enabled) return null // fără cheie Stripe pe server, funcția nu apare
+  if (!config?.enabled) return null
 
   async function startPayment() {
     setBusy(true)
     setError(null)
     try {
       const { checkout_url } = await paymentsApi.promote(listingId)
-      window.location.assign(checkout_url) // pagina Stripe (alt domeniu)
+      window.location.assign(checkout_url)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Plata nu a putut fi inițiată')
       setBusy(false)

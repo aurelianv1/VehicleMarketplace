@@ -56,7 +56,6 @@ class ConversationRead(BaseModel):
     id: int
     listing: ConversationListing
     other_user: ConversationUser
-    # Rolul utilizatorului curent în conversație: a întrebat el sau i s-a scris lui
     role: Literal["buyer", "seller"]
     last_message: MessageRead | None
     unread_count: int

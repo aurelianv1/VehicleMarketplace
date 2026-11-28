@@ -17,7 +17,7 @@ from app.core.security import (
 def test_password_hash_is_not_the_password_and_verifies():
     hashed = hash_password("parola1234")
     assert hashed != "parola1234"
-    assert hashed.startswith("$2")  # format bcrypt
+    assert hashed.startswith("$2")
     assert verify_password("parola1234", hashed)
 
 
@@ -26,7 +26,6 @@ def test_wrong_password_is_rejected():
 
 
 def test_same_password_gives_different_hashes():
-    # Salt aleator: două conturi cu aceeași parolă nu au același hash
     assert hash_password("parola1234") != hash_password("parola1234")
 
 
@@ -39,7 +38,6 @@ def test_access_token_round_trip():
 
 
 def test_refresh_token_cannot_be_used_as_access_token():
-    # Altfel cineva care fură cookie-ul de refresh l-ar putea folosi direct pe API
     assert decode_token(create_refresh_token(42), ACCESS_TOKEN) is None
     assert decode_token(create_refresh_token(42), REFRESH_TOKEN) == 42
 

@@ -7,7 +7,6 @@ import { useAuth } from '../context/AuthContext'
 type Props = {
   listingId: number
   initial: boolean
-  /** Anunță părintele (ex. pagina Favorite scoate cardul din listă) */
   onChange?: (isFavorite: boolean) => void
   className?: string
 }
@@ -19,7 +18,6 @@ export default function FavoriteButton({ listingId, initial, onChange, className
   const [isFavorite, setIsFavorite] = useState(initial)
   const [busy, setBusy] = useState(false)
 
-  // Dacă lista se reîncarcă (ex. după login), valoarea venită de la server câștigă
   const [prevInitial, setPrevInitial] = useState(initial)
   if (initial !== prevInitial) {
     setPrevInitial(initial)
@@ -27,21 +25,20 @@ export default function FavoriteButton({ listingId, initial, onChange, className
   }
 
   async function toggle() {
-    // Vizitatorul neautentificat e trimis la login și adus înapoi pe aceeași pagină
     if (!user) {
       navigate('/login', { state: { from: location } })
       return
     }
 
     const next = !isFavorite
-    setIsFavorite(next) // actualizare optimistă: inima se schimbă imediat
+    setIsFavorite(next)
     setBusy(true)
     try {
       const res = next ? await favoritesApi.add(listingId) : await favoritesApi.remove(listingId)
       setIsFavorite(res.is_favorite)
       onChange?.(res.is_favorite)
     } catch {
-      setIsFavorite(!next) // cererea a eșuat → revenim la starea reală
+      setIsFavorite(!next)
     } finally {
       setBusy(false)
     }

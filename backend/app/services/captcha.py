@@ -22,13 +22,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from app.core.config import settings
 
-# Fără caractere ușor de confundat: 0/O, 1/I/L
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 4
 TTL_SECONDS = 300
 TOKEN_TYPE = "captcha"
 
-_used: dict[str, float] = {}  # id CAPTCHA → momentul expirării
+_used: dict[str, float] = {}
 
 
 class CaptchaError(Exception):
@@ -45,7 +44,6 @@ def _render(code: str) -> bytes:
     draw = ImageDraw.Draw(image)
     rng = random.SystemRandom()
 
-    # Zgomot de fundal: linii și puncte care încurcă recunoașterea automată
     for _ in range(8):
         draw.line(
             [(rng.randint(0, width), rng.randint(0, height)), (rng.randint(0, width), rng.randint(0, height))],
@@ -56,7 +54,6 @@ def _render(code: str) -> bytes:
 
     font = ImageFont.load_default(size=38)
     for i, char in enumerate(code):
-        # Fiecare caracter: rotit, cu poziție și culoare ușor diferite
         glyph = Image.new("RGBA", (50, 56), (0, 0, 0, 0))
         ImageDraw.Draw(glyph).text((8, 2), char, font=font, fill=(rng.randint(10, 90), rng.randint(10, 90), rng.randint(60, 140)))
         glyph = glyph.rotate(rng.uniform(-28, 28), resample=Image.Resampling.BICUBIC, expand=False)
@@ -100,7 +97,7 @@ def verify_captcha(token: str | None, answer: str | None) -> None:
         raise CaptchaError("Cod de verificare invalid")
 
     now = time.time()
-    for used_id, expires in list(_used.items()):  # curățăm id-urile expirate
+    for used_id, expires in list(_used.items()):
         if expires < now:
             del _used[used_id]
     captcha_id = payload["jti"]
@@ -108,6 +105,5 @@ def verify_captcha(token: str | None, answer: str | None) -> None:
         raise CaptchaError("Codul din imagine a fost deja folosit. Încearcă unul nou")
     _used[captcha_id] = payload["exp"]
 
-    # compare_digest: comparație în timp constant (nu dezvăluie prin timp câte caractere erau bune)
     if not hmac.compare_digest(_digest(answer.strip(), captcha_id), payload["h"]):
         raise CaptchaError("Codul din imagine este greșit")

@@ -48,7 +48,6 @@ def to_detail(
     detail = ListingRead.model_validate(listing)
     detail.is_favorite = is_favorite
     detail.promoted_until = promoted_until
-    # Numărul de telefon nu e public: altfel ar fi colectat automat de roboți
     detail.seller_phone = listing.owner.phone if viewer is not None else None
     return detail
 

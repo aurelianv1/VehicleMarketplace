@@ -44,9 +44,7 @@ export default function Favorites() {
             <ListingCard
               key={l.id}
               listing={l}
-              // Scos de la favorite → dispare din listă
               onFavoriteChange={(fav) => !fav && setListings((ls) => ls!.filter((x) => x.id !== l.id))}
-              // Un anunț salvat poate fi între timp vândut sau dezactivat de vânzător
               badge={
                 l.status !== 'active' ? (
                   <span className="rounded bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">{STATUS_LABELS[l.status]}</span>

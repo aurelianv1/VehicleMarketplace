@@ -13,19 +13,15 @@ const views = (id) =>
     }).toString().trim(),
   )
 
-// Pregătire: ciornă temporară a lui Ion, creată prin API
 const ion = await (await fetch(`${API}/auth/login`, {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ email: 'ion@example.com', password: 'parola1234' }),
 })).json()
 const ionPhone = (await (await fetch(`${API}/users/me`, { headers: { Authorization: `Bearer ${ion.access_token}` } })).json()).phone
 const ionListings = await (await fetch(`${API}/listings/mine`, { headers: { Authorization: `Bearer ${ion.access_token}` } })).json()
-// Ciorne rămase de la o rulare întreruptă: le ștergem, altfel ar încurca testul
 for (const l of ionListings.filter((l) => l.title === 'Ciornă de test e2e')) {
   await fetch(`${API}/listings/${l.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${ion.access_token}` } })
 }
-// Un anunț activ cu cel puțin 3 poze (pentru testele de galerie). Citit ca proprietar,
-// deci nu îi crește numărul de vizualizări.
 let ionListing = null
 for (const l of ionListings.filter((l) => l.status === 'active')) {
   const d = await (await fetch(`${API}/listings/${l.id}`, { headers: { Authorization: `Bearer ${ion.access_token}` } })).json()
@@ -57,7 +53,6 @@ const clickText = (t) => page.evaluate((t) => [...document.querySelectorAll('a,b
 
 const L = ionListing.id
 
-// 1. Navigare din listă → detaliu, vizitator anonim
 await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' })
 const before = views(L)
 await page.goto(`${BASE}/listings/${L}`, { waitUntil: 'networkidle0' })
@@ -78,7 +73,6 @@ const thumbs = await page.$$eval('button[aria-label^="Poza "] img', (imgs) => im
 check('miniaturi cu varianta thumb', thumbs.length >= 2 && thumbs.every((s) => s.includes('_thumb')), thumbs.length)
 await page.screenshot({ path: `${SCREENSHOTS}6-detail.png` })
 
-// 2. Galerie: săgeți, tastatură, miniaturi, ecran complet
 const n = thumbs.length
 await page.click('button[aria-label="Poza următoare"]')
 check('săgeata „următoare” → 2/n', (await counter()) === `2 / ${n}`, await counter())
@@ -97,7 +91,6 @@ await page.screenshot({ path: `${SCREENSHOTS}7-fullscreen.png` })
 await page.keyboard.press('Escape')
 check('Escape închide ecranul complet', (await page.$('[role=dialog]')) === null)
 
-// 3. Login din pagina de detaliu → înapoi pe anunț → telefonul
 await clickText('Autentifică-te ca să vezi telefonul sau să trimiți un mesaj')
 await page.waitForSelector('#email')
 await page.type('#email', 'maria@example.com')
@@ -113,10 +106,9 @@ check('Maria nu vede „Editează anunțul”', !(await text()).includes('Editea
 await page.click('button[aria-label="Adaugă la favorite"]')
 await settle()
 check('favorit din pagina de detaliu', (await page.$('button[aria-pressed=true]')) !== null)
-await page.click('button[aria-pressed=true]') // curățenie
+await page.click('button[aria-pressed=true]')
 await settle()
 
-// 4. Proprietarul (Ion): fără favorit/telefon, cu „Editează”, vizualizările nu cresc
 await clickText('Ieșire')
 await settle()
 await page.goto(`${BASE}/login`, { waitUntil: 'networkidle0' })
@@ -132,7 +124,6 @@ check('proprietar: „Editează anunțul” vizibil', ot.includes('Editează anu
 check('proprietar: fără inimă și fără secțiune de telefon', !(await page.$('button[aria-label*="favorite"]')) && !ot.includes('Arată telefonul'))
 check('proprietar: vizualizările nu cresc', views(L) === ownerBefore, `${ownerBefore} → ${views(L)}`)
 
-// 5. Ciorna: vizibilă proprietarului cu avertisment, 404 pentru alții
 await page.goto(`${BASE}/listings/${draft.id}`, { waitUntil: 'networkidle0' })
 await settle()
 const dt = await text()
@@ -144,7 +135,6 @@ await page.goto(`${BASE}/listings/${draft.id}`, { waitUntil: 'networkidle0' })
 await settle()
 check('ciornă: anonim → „Anunțul nu există”', (await text()).includes('Anunțul nu există'))
 
-// 5b. Scroll: un anunț deschis din josul listei se deschide sus; titlul tab-ului
 await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' })
 await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
 const lastHref = await page.$$eval('article a', (a) => a[a.length - 1].getAttribute('href'))
@@ -154,7 +144,6 @@ check('anunț deschis din josul listei → pagina începe sus', (await page.eval
 const h1 = await page.$eval('aside h1', (h) => h.innerText)
 check('titlul tab-ului = titlul anunțului', (await page.title()) === `${h1} · ${APP_NAME}`, await page.title())
 
-// 6. Id inexistent + navigare între anunțuri
 await page.goto(`${BASE}/listings/999999`, { waitUntil: 'networkidle0' })
 check('id inexistent → „Anunțul nu există”', (await text()).includes('Anunțul nu există'))
 await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' })
@@ -166,7 +155,6 @@ await page.goBack()
 await settle()
 check('Back → înapoi pe listă', (await page.evaluate(() => location.pathname)) === '/' && (await page.$$('article')).length === 12)
 
-// 7. Mobil
 await page.setViewport({ width: 390, height: 844 })
 await page.goto(`${BASE}/listings/${L}`, { waitUntil: 'networkidle0' })
 await settle()
@@ -177,7 +165,6 @@ await page.screenshot({ path: `${SCREENSHOTS}8-detail-mobile.png`, fullPage: tru
 check('fără erori în consolă', consoleErrors.length === 0, consoleErrors.join(' | '))
 await browser.close()
 
-// Curățenie: ștergem ciorna de test
 const del = await fetch(`${API}/listings/${draft.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${ion.access_token}` } })
 check('ciorna de test ștearsă', del.status === 204, del.status)
 

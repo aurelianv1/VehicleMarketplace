@@ -83,11 +83,9 @@ def create_checkout(db: Session, listing: Listing, user: User) -> str:
                 ],
                 "customer_email": user.email,
                 "metadata": {"listing_id": str(listing.id), "user_id": str(user.id)},
-                # {CHECKOUT_SESSION_ID} e completat de Stripe la întoarcere
                 "success_url": f"{base}/payments/success?session_id={{CHECKOUT_SESSION_ID}}",
                 "cancel_url": f"{base}/listings/{listing.id}?promotion=cancelled",
                 "locale": "ro",
-                # Sesiunea expiră dacă nu e plătită în 30 de minute (minimul permis de Stripe)
                 "expires_at": int((datetime.now(timezone.utc) + timedelta(minutes=30)).timestamp()),
             }
         )
@@ -114,14 +112,14 @@ def apply_paid(db: Session, payment: Payment) -> None:
     (două plăți = 14 zile), nu se suprapune.
     """
     if payment.status == PaymentStatus.paid:
-        return  # deja aplicată (ex. și de webhook, și de pagina de succes)
+        return
     now = datetime.now(timezone.utc)
     current_end = db.scalar(
         select(func.max(Payment.promoted_until)).where(
             Payment.listing_id == payment.listing_id, Payment.status == PaymentStatus.paid
         )
     )
-    if current_end and current_end.tzinfo is None:  # unele baze (ex. SQLite) nu păstrează fusul orar
+    if current_end and current_end.tzinfo is None:
         current_end = current_end.replace(tzinfo=timezone.utc)
     start = max(now, current_end) if current_end else now
     payment.status = PaymentStatus.paid
@@ -132,8 +130,6 @@ def apply_paid(db: Session, payment: Payment) -> None:
 
 def confirm(db: Session, session_id: str) -> Payment:
     """Verifică la Stripe starea sesiunii și o aplică. Întoarce plata actualizată."""
-    # FOR UPDATE: dacă pagina de succes și webhook-ul ajung simultan, a doua cerere
-    # așteaptă prima, apoi vede plata deja aplicată
     payment = db.scalar(select(Payment).where(Payment.stripe_session_id == session_id).with_for_update())
     if payment is None:
         raise PaymentError("Plata nu există")
@@ -151,7 +147,7 @@ def confirm(db: Session, session_id: str) -> Payment:
         payment.status = PaymentStatus.expired
         db.commit()
     else:
-        db.commit()  # eliberăm blocarea; plata rămâne „pending”
+        db.commit()
     return payment
 
 

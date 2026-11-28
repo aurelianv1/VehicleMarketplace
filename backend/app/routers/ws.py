@@ -11,7 +11,6 @@ from app.services.realtime import manager
 router = APIRouter(tags=["messages"])
 
 AUTH_TIMEOUT_SECONDS = 10
-# Coduri de închidere proprii (4000–4999 sunt rezervate aplicațiilor)
 CLOSE_UNAUTHORIZED = 4401
 
 
@@ -41,7 +40,6 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         return
 
     token = first.get("token") if isinstance(first, dict) and first.get("type") == "auth" else None
-    # Interogarea e sincronă (SQLAlchemy clasic): o rulăm în thread pool ca să nu blocăm bucla
     user_id = await run_in_threadpool(_active_user_id, token) if isinstance(token, str) else None
     if user_id is None:
         await _close(ws, CLOSE_UNAUTHORIZED, "Token invalid sau expirat")
@@ -50,7 +48,6 @@ async def websocket_endpoint(ws: WebSocket) -> None:
     manager.add(user_id, ws)
     try:
         await ws.send_json({"type": "ready", "user_id": user_id})
-        # Clientul trimite "ping" periodic; răspundem ca să știe că legătura e vie
         while True:
             text = await ws.receive_text()
             if text == "ping":
@@ -65,5 +62,5 @@ async def _close(ws: WebSocket, code: int, reason: str) -> None:
     try:
         await ws.close(code=code, reason=reason)
     except RuntimeError:
-        pass  # conexiunea era deja închisă
+        pass
 

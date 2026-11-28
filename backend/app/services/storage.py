@@ -16,13 +16,9 @@ from PIL import Image, UnidentifiedImageError
 
 from app.core.config import settings
 
-# Formatele acceptate, verificate după conținutul real al fișierului,
-# nu după content-type (care poate fi falsificat de client)
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
-# În plus, numele fișierului trebuie să aibă una dintre extensiile aprobate
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
-# Dimensiunile generate pentru fiecare poză încărcată
 SIZE_FULL = (1600, 1200)
 SIZE_MEDIUM = (800, 600)
 SIZE_THUMB = (400, 300)
@@ -73,7 +69,7 @@ def decode_and_clean(raw: bytes, max_bytes: int) -> Image.Image:
 
     try:
         image = Image.open(BytesIO(raw))
-        image.verify()  # verifică integritatea, apoi fișierul trebuie redeschis
+        image.verify()
         image = Image.open(BytesIO(raw))
         image.load()
     except (UnidentifiedImageError, OSError) as exc:
@@ -82,7 +78,6 @@ def decode_and_clean(raw: bytes, max_bytes: int) -> Image.Image:
     if image.format not in ALLOWED_FORMATS:
         raise ImageValidationError("Sunt acceptate doar imagini JPEG, PNG sau WEBP")
 
-    # Transparența PNG/WEBP devine fundal alb la conversia în JPEG
     if image.mode in ("RGBA", "LA", "P"):
         background = Image.new("RGB", image.size, (255, 255, 255))
         converted = image.convert("RGBA")
@@ -107,13 +102,12 @@ class LocalImageStorage:
     def _save_variant(image: Image.Image, size: tuple[int, int], destination: Path) -> None:
         variant = image.copy()
         variant.thumbnail(size, Image.Resampling.LANCZOS)
-        # Fără parametrul exif: metadatele originale nu ajung în fișierul salvat
         variant.save(destination, format="JPEG", quality=JPEG_QUALITY, optimize=True)
 
     def save_image(self, listing_id: int, raw: bytes) -> dict[str, str]:
         image = decode_and_clean(raw, self.max_bytes)
         folder = self._listing_dir(listing_id)
-        name = uuid4().hex  # nume generat: fără coliziuni și fără căi venite de la utilizator
+        name = uuid4().hex
 
         files = {
             "url": (f"{name}_full.jpg", SIZE_FULL),
@@ -132,23 +126,19 @@ class LocalImageStorage:
                 continue
             target = self.root / relative
             try:
-                # Protecție: nu ștergem nimic din afara folderului uploads
                 target.resolve().relative_to(self.root.resolve())
             except ValueError:
                 continue
             target.unlink(missing_ok=True)
 
     def delete_listing_folder(self, listing_id: int) -> None:
-        # Baza de date curăță rândurile prin CASCADE, dar fișierele trebuie șterse explicit
         folder = self.root / "listings" / str(listing_id)
         if folder.exists():
             shutil.rmtree(folder, ignore_errors=True)
 
 
-# Implementarea folosită de aplicație. Tipul declarat e interfața, nu clasa concretă.
 storage: ImageStorage = LocalImageStorage(settings.upload_path, settings.MAX_IMAGE_SIZE_MB)
 
-# Funcțiile vechi rămân ca scurtături, ca rutele și seed.py să nu se schimbe
 save_image = storage.save_image
 delete_image_files = storage.delete_image_files
 delete_listing_folder = storage.delete_listing_folder

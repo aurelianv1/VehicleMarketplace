@@ -10,7 +10,6 @@ export type FilterValues = Record<ListingFilterKey, string>
 export const emptyFilters = (): FilterValues =>
   Object.fromEntries(LISTING_FILTER_KEYS.map((k) => [k, ''])) as FilterValues
 
-// Sugestii pentru autocompletare; utilizatorul poate scrie și altă marcă/alt oraș
 const BRANDS = [
   'Audi', 'BMW', 'Dacia', 'Ford', 'Honda', 'Hyundai', 'Kia', 'Mazda', 'Mercedes-Benz',
   'Nissan', 'Opel', 'Peugeot', 'Renault', 'Skoda', 'Tesla', 'Toyota', 'Volkswagen', 'Volvo',
@@ -41,11 +40,6 @@ type Props = {
   onReset: () => void
 }
 
-/**
- * Formularul ține valorile local și le trimite doar la „Caută”, ca să nu facem
- * câte o cerere pentru fiecare tastă. Sursa de adevăr rămâne URL-ul: pagina
- * remontează componenta (prin `key`) când URL-ul se schimbă, de ex. la Back.
- */
 export default function Filters({ initial, onApply, onReset }: Props) {
   const [values, setValues] = useState(initial)
 

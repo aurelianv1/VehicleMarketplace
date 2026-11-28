@@ -43,7 +43,6 @@ export default function Navbar() {
         </span>
       </NavLink>
       <NavLink to="/profile" className={linkClass} onClick={close} title={user.full_name}>
-        {/* Un nume lung nu are voie să împingă butoanele pe două rânduri */}
         <span className="block truncate lg:max-w-[10rem] xl:max-w-[14rem]">{user.full_name}</span>
       </NavLink>
       <button
@@ -80,11 +79,9 @@ export default function Navbar() {
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link to="/" className="text-xl font-bold whitespace-nowrap" onClick={close} aria-label={APP_NAME}>
-          {/* amber-600, nu amber-500: pe fundal alb, nuanța mai deschisă ar fi greu de citit */}
           <span className="text-amber-600">{APP_NAME_ACCENT}</span> <span className="text-slate-900">{APP_NAME_REST}</span>
         </Link>
 
-        {/* Cât timp verificăm sesiunea nu afișăm nimic, ca să nu clipească „Autentificare” */}
         {!initializing && (
           <>
             <div className="hidden items-center gap-1 lg:flex">{links}</div>

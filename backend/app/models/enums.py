@@ -2,12 +2,12 @@ import enum
 
 
 class FuelType(str, enum.Enum):
-    petrol = "petrol"          # benzină
-    diesel = "diesel"          # motorină
-    hybrid = "hybrid"          # hibrid
+    petrol = "petrol"
+    diesel = "diesel"
+    hybrid = "hybrid"
     plugin_hybrid = "plugin_hybrid"
-    electric = "electric"      # electric
-    lpg = "lpg"                # GPL
+    electric = "electric"
+    lpg = "lpg"
 
 
 class Transmission(str, enum.Enum):
@@ -20,7 +20,7 @@ class BodyType(str, enum.Enum):
     sedan = "sedan"
     hatchback = "hatchback"
     suv = "suv"
-    break_ = "break"           # „break" e cuvânt rezervat în Python
+    break_ = "break"
     coupe = "coupe"
     cabrio = "cabrio"
     minivan = "minivan"
@@ -46,6 +46,6 @@ class Currency(str, enum.Enum):
 
 
 class PaymentStatus(str, enum.Enum):
-    pending = "pending"    # sesiunea Stripe a fost creată, plata nu e încă confirmată
-    paid = "paid"          # Stripe a confirmat plata
-    expired = "expired"    # utilizatorul a renunțat sau sesiunea a expirat
+    pending = "pending"
+    paid = "paid"
+    expired = "expired"

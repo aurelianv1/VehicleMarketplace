@@ -12,7 +12,6 @@ import { STATUS_LABELS, formatPrice } from '../lib/format'
 import { usePageTitle } from '../lib/usePageTitle'
 import type { Conversation, ConversationDetail, Message } from '../types'
 
-/** „14:05” azi, „ieri 14:05”, „12 oct. 14:05” mai demult */
 function formatTime(iso: string) {
   const d = new Date(iso)
   const time = d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
@@ -24,7 +23,6 @@ function formatTime(iso: string) {
   return `${d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })} ${time}`
 }
 
-/** Adaugă mesajul doar dacă nu există: îl primim și din răspunsul POST, și pe WebSocket. */
 const appendUnique = (messages: Message[], m: Message) =>
   messages.some((x) => x.id === m.id) ? messages : [...messages, m]
 
@@ -46,14 +44,11 @@ export default function Messages() {
 
   useEffect(loadList, [loadList])
 
-  // După ce firul deschis marchează mesajele ca citite, bulina din meniu și lista
-  // trebuie recitite; altfel lista poate rămâne cu numărul vechi (cererile se pot încrucișa)
   const handleRead = useCallback(() => {
     refreshUnread()
     loadList()
   }, [refreshUnread, loadList])
 
-  // Orice mesaj nou sau reconectare: lista se reordonează și își actualizează previzualizările
   useRealtimeEvent((e) => {
     if (e.type === 'message' || e.type === 'reconnected') loadList()
   })
@@ -82,13 +77,11 @@ export default function Messages() {
 
       {conversations && conversations.length > 0 && (
         <div className="grid overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-200 md:h-[70vh] md:grid-cols-[20rem_1fr]">
-          {/* Pe mobil: ori lista, ori conversația deschisă */}
           <ul
             data-testid="conversation-list"
             className={`overflow-y-auto border-slate-200 md:border-r ${activeId ? 'hidden md:block' : ''}`}
           >
             {conversations.map((c) => {
-              // Conversația deschisă pe ecran e citită, chiar dacă lista n-a apucat să se reîncarce
               const unread = c.id === activeId ? 0 : c.unread_count
               return (
                 <li key={c.id}>
@@ -146,7 +139,7 @@ function Thread({ conversationId, onRead, onSent }: { conversationId: number; on
 
   const load = useCallback(() => {
     messagesApi
-      .get(conversationId) // marchează și ca citite mesajele primite
+      .get(conversationId)
       .then((c) => {
         setConversation(c)
         onRead()
@@ -160,7 +153,6 @@ function Thread({ conversationId, onRead, onSent }: { conversationId: number; on
     if (e.type === 'reconnected') return load()
     if (e.type === 'message' && e.message.conversation_id === conversationId) {
       setConversation((c) => (c ? { ...c, messages: appendUnique(c.messages, e.message) } : c))
-      // Conversația e deschisă pe ecran → mesajul primit e citit pe loc
       if (e.message.sender_id !== user?.id) messagesApi.markRead(conversationId).then(onRead).catch(() => {})
     }
     if (e.type === 'read' && e.conversation_id === conversationId) {
@@ -172,7 +164,6 @@ function Thread({ conversationId, onRead, onSent }: { conversationId: number; on
     }
   })
 
-  // Derulare automată la ultimul mesaj (înainte de afișare, ca să nu se vadă săritura)
   const count = conversation?.messages.length ?? 0
   useLayoutEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' })
@@ -190,7 +181,6 @@ function Thread({ conversationId, onRead, onSent }: { conversationId: number; on
       setDraft('')
       onSent()
     } catch (err) {
-      // Textul rămâne în câmp, ca utilizatorul să poată încerca din nou
       setSendError(err instanceof ApiError ? err.message : 'Mesajul nu a putut fi trimis')
     } finally {
       setSending(false)
@@ -198,7 +188,6 @@ function Thread({ conversationId, onRead, onSent }: { conversationId: number; on
     }
   }
 
-  // Enter trimite, Shift+Enter face rând nou (ca în aplicațiile de chat obișnuite)
   function handleKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
@@ -235,7 +224,6 @@ function Thread({ conversationId, onRead, onSent }: { conversationId: number; on
           const mine = m.sender_id === user?.id
           return (
             <li key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`} data-mine={mine}>
-              {/* Textul e afișat ca text de React (escapat automat), deci un <script> din mesaj nu rulează */}
               <div
                 className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line break-words ${
                   mine ? 'rounded-br-sm bg-blue-600 text-white' : 'rounded-bl-sm bg-white text-slate-900 ring-1 ring-slate-200'

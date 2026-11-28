@@ -37,9 +37,7 @@ function Field({ name, label, error, children, className = '' }: {
   )
 }
 
-/** Câmpurile anunțului, comune paginilor „Adaugă” și „Editează”. */
 export default function ListingFields({ values, errors, onChange }: Props) {
-  // Leagă un câmp de valoarea lui; păstrează id/name/aria pentru accesibilitate și teste
   const bind = <K extends keyof ListingFormValues>(key: K) => ({
     id: key,
     name: key,

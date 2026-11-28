@@ -1,28 +1,18 @@
 import type { TokenPair } from '../types'
 
-// În dezvoltare API-ul e pe alt port (VITE_API_URL din .env). În producție, Apache servește
-// aplicația și API-ul pe același domeniu, cu API-ul sub /api (build-ul se face fără VITE_API_URL).
 export const API_URL = (import.meta.env.VITE_API_URL || `${window.location.origin}/api`).replace(/\/$/, '')
 
-/** API-ul întoarce căi relative ("listings/42/abc_medium.jpg"), deci le prefixăm aici. */
 export const imageUrl = (path: string | null | undefined) =>
   path ? `${API_URL}/uploads/${path}` : '/placeholder.svg'
 
-// ---------------------------------------------------------------------------
-// Access token-ul stă DOAR în memorie (variabilă de modul), nu în localStorage:
-// un script injectat (XSS) ar putea citi localStorage, dar nu și această variabilă.
-// La refresh-ul paginii se pierde, iar AuthContext îl recuperează din cookie.
-// ---------------------------------------------------------------------------
 let accessToken: string | null = null
 
 export function setAccessToken(token: string | null) {
   accessToken = token
 }
 
-/** Pentru WebSocket, unde tokenul se trimite în primul mesaj, nu într-un header. */
 export const getAccessToken = () => accessToken
 
-// AuthContext se abonează aici ca să afle când sesiunea a expirat definitiv
 let onSessionExpired: (() => void) | null = null
 
 export function setSessionExpiredHandler(handler: (() => void) | null) {
@@ -40,7 +30,6 @@ export class ApiError extends Error {
 
 type ValidationItem = { loc?: (string | number)[]; msg?: string }
 
-/** `detail` e string pentru 4xx obișnuite, dar array de obiecte pentru 422 (Pydantic). */
 function errorMessage(status: number, body: unknown): string {
   const detail = (body as { detail?: unknown } | null)?.detail
 
@@ -59,14 +48,12 @@ function errorMessage(status: number, body: unknown): string {
   return `Cererea a eșuat (cod ${status})`
 }
 
-// Dacă mai multe cereri primesc 401 în același timp, facem un singur refresh
-// și toate așteaptă aceeași promisiune (altfel am avea N refresh-uri în paralel).
 let refreshPromise: Promise<TokenPair | null> | null = null
 
 export function refreshSession(): Promise<TokenPair | null> {
   refreshPromise ??= fetch(`${API_URL}/auth/refresh`, {
     method: 'POST',
-    credentials: 'include', // trimite cookie-ul httpOnly cu refresh token-ul
+    credentials: 'include',
   })
     .then(async (res) => {
       if (!res.ok) return null
@@ -84,12 +71,11 @@ export function refreshSession(): Promise<TokenPair | null> {
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
-  body?: unknown // obiect → JSON, FormData → multipart (upload de poze)
+  body?: unknown
   query?: Record<string, string | number | boolean | null | undefined>
 }
 
 function buildUrl(path: string, query?: RequestOptions['query']) {
-  // Concatenare, nu new URL(path, API_URL): cu baza „…/api”, un path care începe cu „/” ar pierde „/api”
   const url = new URL(API_URL + path)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') {
@@ -104,7 +90,7 @@ async function send(path: string, options: RequestOptions) {
   let body: BodyInit | undefined
 
   if (options.body instanceof FormData) {
-    body = options.body // browserul pune singur Content-Type cu boundary
+    body = options.body
   } else if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(options.body)
@@ -116,7 +102,6 @@ async function send(path: string, options: RequestOptions) {
     method: options.method ?? 'GET',
     headers,
     body,
-    // Cookie-ul are path=/auth, deci contează doar pentru rutele de autentificare
     credentials: path.startsWith('/auth') ? 'include' : 'same-origin',
   })
 }
@@ -126,8 +111,6 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   try {
     res = await send(path, options)
 
-    // 401 pe o rută normală = access token expirat → un singur refresh, apoi reluăm.
-    // Pe /auth/* nu reîncercăm: acolo 401 înseamnă parolă greșită sau cookie lipsă.
     if (res.status === 401 && !path.startsWith('/auth')) {
       const pair = await refreshSession()
       if (pair) {

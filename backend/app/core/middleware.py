@@ -61,7 +61,6 @@ class RateLimitMiddleware:
         self.app = app
         self.limit = limit
         self.hits: dict[str, deque[float]] = defaultdict(deque)
-        # Până când nu mai scriem în jurnal pentru un IP blocat (un rând per blocare, nu per cerere)
         self.logged_until: dict[str, float] = {}
 
     def _is_limited(self, ip: str, now: float) -> float | None:
@@ -85,7 +84,6 @@ class RateLimitMiddleware:
         if wait is None:
             remaining = str(self.limit - len(self.hits[ip])).encode()
 
-            # Antetele standard X-RateLimit-*: clientul vede limita și câte cereri mai are
             async def send_with_limits(message: Message) -> None:
                 if message["type"] == "http.response.start":
                     message["headers"] = [
@@ -99,7 +97,6 @@ class RateLimitMiddleware:
             return
 
         retry_after = max(1, int(wait) + 1)
-        # Doar prima respingere ajunge în jurnal, ca un atac să nu umple fișierul
         if self.logged_until.get(ip, 0) < now:
             self.logged_until[ip] = now + wait
             log_action("security.rate_limited", level=logging.WARNING, path=scope["path"], retry_after=retry_after)
@@ -133,7 +130,6 @@ class OriginCheckMiddleware:
         headers = dict(scope["headers"])
         origin = headers.get(b"origin", b"").decode()
         if not origin:
-            # Unele browsere trimit doar Referer; luăm originea din el
             referer = headers.get(b"referer", b"").decode()
             if referer:
                 parts = urlsplit(referer)
@@ -146,9 +142,8 @@ class OriginCheckMiddleware:
         await self.app(scope, receive, send)
 
     def _is_allowed(self, origin: str, host: str) -> bool:
-        if origin == "null":  # pagini locale (file://) sau iframe-uri izolate
+        if origin == "null":
             return False
-        # Același domeniu (aplicația servită de Apache împreună cu API-ul) sau o origine din CORS_ORIGINS
         return origin.split("://", 1)[-1] == host or origin in self.allowed
 
 
@@ -159,7 +154,6 @@ class SecurityHeadersMiddleware:
     și de la Vite în dezvoltare; aici protejăm răspunsurile JSON și pozele.
     """
 
-    # /docs (Swagger) încarcă scripturi de pe un CDN, deci are o politică proprie
     DOCS_PATHS = ("/docs", "/redoc")
     API_CSP = b"default-src 'none'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     DOCS_CSP = (
@@ -190,7 +184,7 @@ class SecurityHeadersMiddleware:
                     (b"cross-origin-opener-policy", b"same-origin"),
                     (b"content-security-policy", csp),
                 ]
-                if self.hsts:  # doar pe HTTPS are sens
+                if self.hsts:
                     headers.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
                 message["headers"] = headers
             await send(message)

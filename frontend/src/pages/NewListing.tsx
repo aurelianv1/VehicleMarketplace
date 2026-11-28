@@ -15,14 +15,6 @@ import { usePageTitle } from '../lib/usePageTitle'
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
-/**
- * Anunțul se salvează în trei pași, în ordinea cerută de backend:
- *   1. POST /listings               → anunț nou cu status „draft”
- *   2. POST /listings/{id}/images   → câte o cerere pentru fiecare poză
- *   3. POST /listings/{id}/publish  → devine „active” (refuzat fără poze)
- * Dacă pasul 2 sau 3 eșuează, anunțul rămâne ciornă: îl trimitem la editare
- * cu un mesaj, ca să nu-l creeze de două ori apăsând din nou pe buton.
- */
 export default function NewListing() {
   usePageTitle('Adaugă anunț')
   const navigate = useNavigate()
@@ -48,7 +40,6 @@ export default function NewListing() {
       return
     }
 
-    // Pasul 1: ciorna
     setProgress('Se salvează anunțul…')
     let listingId: number
     try {
@@ -59,7 +50,6 @@ export default function NewListing() {
       return
     }
 
-    // Pasul 2: pozele, pe rând — progres vizibil și eroare clară pe fișier
     const failed: string[] = []
     for (const [i, img] of images.entries()) {
       setProgress(`Se încarcă poza ${i + 1} din ${images.length}…`)
@@ -84,7 +74,6 @@ export default function NewListing() {
       return navigate('/my-listings', { replace: true, state: { notice: 'Anunțul a fost salvat ca ciornă.' } })
     }
 
-    // Pasul 3: publicarea
     setProgress('Se publică anunțul…')
     try {
       await listingsApi.publish(listingId)

@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-/**
- * Citește un mesaj trimis prin `navigate(..., { state: { notice } })` și îl șterge
- * din istoricul browserului, ca să nu reapară la F5 sau la Back.
- */
 export function useFlashNotice() {
   const location = useLocation()
   const navigate = useNavigate()

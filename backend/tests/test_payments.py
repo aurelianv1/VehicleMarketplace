@@ -52,7 +52,7 @@ def add_pending(db, session_id="cs_test_1"):
 
 
 def as_utc(dt: datetime) -> datetime:
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)  # SQLite nu păstrează fusul orar
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def test_paid_session_promotes_the_listing_for_the_configured_days(db, stripe_mock):
@@ -65,13 +65,12 @@ def test_paid_session_promotes_the_listing_for_the_configured_days(db, stripe_mo
 
 
 def test_confirming_twice_does_not_extend_twice(db, stripe_mock):
-    # Pagina de succes și webhook-ul pot confirma aceeași plată
     add_pending(db)
     stripe_mock.v1.checkout.sessions.retrieve.return_value = SimpleNamespace(payment_status="paid", status="complete")
     first = pay.confirm(db, "cs_test_1").promoted_until
     second = pay.confirm(db, "cs_test_1").promoted_until
     assert first == second
-    assert stripe_mock.v1.checkout.sessions.retrieve.call_count == 1  # a doua oară nici nu mai întreabă Stripe
+    assert stripe_mock.v1.checkout.sessions.retrieve.call_count == 1
 
 
 def test_second_payment_extends_from_the_end_of_the_first(db, stripe_mock):
@@ -128,7 +127,6 @@ def test_webhook_with_valid_signature_is_accepted(monkeypatch):
 
 
 def test_webhook_with_forged_signature_is_rejected(monkeypatch):
-    # Fără verificarea semnăturii, oricine ar putea „confirma” o plată trimițând un JSON
     monkeypatch.setattr(settings, "STRIPE_WEBHOOK_SECRET", "whsec_test_secret")
     payload = b'{"type": "checkout.session.completed"}'
     with pytest.raises(pay.PaymentError):

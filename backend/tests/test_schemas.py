@@ -25,7 +25,7 @@ VALID_LISTING = {
 def test_valid_listing_is_accepted_and_trimmed():
     listing = ListingCreate(**VALID_LISTING)
     assert listing.brand == "Dacia"
-    assert listing.price == Decimal("4500.50")  # Decimal, nu float: fără erori de rotunjire
+    assert listing.price == Decimal("4500.50")
 
 
 @pytest.mark.parametrize(
@@ -52,4 +52,4 @@ def test_activity_log_writes_one_line_without_newlines():
     log_action("test.unit", 99, nota='Text cu\nEnter și "ghilimele"')
     last = LOG_FILE.read_text(encoding="utf-8").splitlines()[-1]
     assert "user=99 | test.unit" in last
-    assert "Text cu Enter" in last  # rândul nou din text nu sparge jurnalul în două
+    assert "Text cu Enter" in last

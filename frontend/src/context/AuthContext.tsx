@@ -8,7 +8,6 @@ import type { TokenPair, User } from '../types'
 
 type AuthContextValue = {
   user: User | null
-  /** true cât timp verificăm la pornire dacă există o sesiune (cookie de refresh) */
   initializing: boolean
   login: (email: string, password: string) => Promise<void>
   register: (payload: RegisterPayload) => Promise<void>
@@ -22,8 +21,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null)
   const [initializing, setInitializing] = useState(true)
 
-  // La pornire, tokenul din memorie nu mai există, dar cookie-ul de refresh da.
-  // Dacă refresh-ul reușește, utilizatorul rămâne logat după F5.
   useEffect(() => {
     let cancelled = false
     refreshSession().then((pair) => {
@@ -56,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await authApi.logout() // șterge cookie-ul de refresh pe server
+      await authApi.logout()
     } finally {
       setAccessToken(null)
       setUserState(null)

@@ -1,4 +1,3 @@
-# Ce NU intră în imaginea Docker: secrete, dependențe instalate local, date locale
 .env
 **/.env
 .git

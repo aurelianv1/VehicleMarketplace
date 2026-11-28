@@ -14,7 +14,6 @@ export default function Login() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  // ProtectedRoute ne trimite aici cu pagina pe care o cerea utilizatorul
   const from = (location.state as { from?: Location } | null)?.from?.pathname ?? '/'
 
   const [email, setEmail] = useState('')

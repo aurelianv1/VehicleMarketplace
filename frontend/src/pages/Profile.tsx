@@ -34,7 +34,6 @@ export default function Profile() {
 
     setSaving(true)
     try {
-      // Actualizăm și contextul, ca numele din navbar să se schimbe imediat
       setUser(await authApi.updateMe({ full_name: fullName.trim(), phone: phone.trim() || null }))
       setSaved(true)
     } catch (err) {
@@ -75,7 +74,6 @@ export default function Profile() {
         </button>
       </form>
 
-      {/* Istoricul plăților pentru promovare (Stripe, mod de test) */}
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-semibold">Plățile mele</h2>
         {payments && payments.length === 0 && <p className="text-sm text-slate-500">Nu ai promovat încă niciun anunț.</p>}

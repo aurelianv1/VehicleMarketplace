@@ -7,14 +7,9 @@ export type CaptchaValue = { token: string; answer: string }
 type Props = {
   value: CaptchaValue
   onChange: (value: CaptchaValue) => void
-  /** Se schimbă de fiecare dată când părintele vrea un cod nou (ex. după o încercare greșită) */
   refreshKey: number
 }
 
-/**
- * Imaginea CAPTCHA generată de server și câmpul pentru cod. Serverul păstrează doar
- * o amprentă a codului în token, deci răspunsul nu se poate citi din pagină.
- */
 export default function CaptchaField({ value, onChange, refreshKey }: Props) {
   const [image, setImage] = useState<string | null>(null)
   const [error, setError] = useState(false)
@@ -28,7 +23,6 @@ export default function CaptchaField({ value, onChange, refreshKey }: Props) {
         onChange({ token: c.token, answer: '' })
       })
       .catch(() => setError(true))
-    // onChange vine de la părinte; nu vrem un cod nou la fiecare randare
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

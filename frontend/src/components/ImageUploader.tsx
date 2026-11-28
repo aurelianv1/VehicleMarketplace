@@ -11,7 +11,6 @@ type DropzoneProps = {
   remaining: number
 }
 
-/** Zona de selectare: click deschide dialogul de fișiere, se poate și trage pozele peste ea. */
 export function ImageDropzone({ onFiles, disabled, remaining }: DropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -43,7 +42,7 @@ export function ImageDropzone({ onFiles, disabled, remaining }: DropzoneProps) {
         data-testid="image-input"
         onChange={(e) => {
           onFiles([...(e.target.files ?? [])])
-          e.target.value = '' // permite selectarea aceluiași fișier din nou
+          e.target.value = ''
         }}
       />
       <button
@@ -62,7 +61,6 @@ export function ImageDropzone({ onFiles, disabled, remaining }: DropzoneProps) {
   )
 }
 
-/** Verifică și pregătește fișierele; întoarce separat fișierele bune și erorile. */
 export async function prepareFiles(files: File[], remaining: number) {
   const accepted: File[] = []
   const errors: string[] = []
@@ -86,17 +84,10 @@ type Props = {
   disabled?: boolean
 }
 
-/**
- * Poze încă neîncărcate (pentru anunțul nou): previzualizare locală, ștergere,
- * alegerea pozei principale. Prima poză din listă devine poza principală.
- */
 export default function ImageUploader({ images, onChange, disabled }: Props) {
   const [errors, setErrors] = useState<string[]>([])
   const [processing, setProcessing] = useState(false)
 
-  // Previzualizările sunt URL-uri blob: create local, trebuie eliberate la ieșire
-  // `latest` ține lista curentă pentru curățenia de la demontare și pentru addFiles,
-  // care continuă după un `await` (când `images` din closure poate fi deja vechi)
   const latest = useRef(images)
   useEffect(() => {
     latest.current = images

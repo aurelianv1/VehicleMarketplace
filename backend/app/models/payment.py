@@ -21,15 +21,12 @@ class Payment(Base):
     """
 
     __tablename__ = "payments"
-    # Interogarea „e promovat acum?” caută după anunț și status
     __table_args__ = (Index("ix_payments_listing_status", "listing_id", "status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id", ondelete="CASCADE"), nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    # Id-ul sesiunii Stripe Checkout; unic, ca aceeași plată să nu fie aplicată de două ori
     stripe_session_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    # Suma în cenți (500 = 5,00 €): întregii nu au erori de rotunjire, iar Stripe lucrează la fel
     amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     status: Mapped[PaymentStatus] = mapped_column(

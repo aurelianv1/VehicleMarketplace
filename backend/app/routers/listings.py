@@ -60,7 +60,6 @@ def list_listings(
     year_min: Annotated[int | None, Query(ge=1900)] = None,
     year_max: Annotated[int | None, Query(ge=1900)] = None,
     mileage_max: Annotated[int | None, Query(ge=0)] = None,
-    # Doar anunțurile promovate (caruselul de pe pagina principală)
     promoted: bool = False,
     fuel_type: FuelType | None = None,
     transmission: Transmission | None = None,
@@ -112,9 +111,6 @@ def list_listings(
         select(Listing)
         .where(*conditions)
         .options(selectinload(Listing.images))
-        # id-ul departajează valorile egale: fără el, ordinea între pagini nu e garantată
-        # și același anunț poate apărea pe două pagini (sau deloc)
-        # Anunțurile promovate (plătite) apar primele, apoi sortarea aleasă de utilizator
         .order_by(case((promoted_until > func.now(), 0), else_=1), SORT_OPTIONS[sort], Listing.id.desc())
         .offset((page - 1) * per_page)
         .limit(per_page)
@@ -128,7 +124,7 @@ def list_listings(
         total=total,
         page=page,
         per_page=per_page,
-        pages=max(1, -(-total // per_page)),  # împărțire cu rotunjire în sus
+        pages=max(1, -(-total // per_page)),
     )
 
 
@@ -149,12 +145,10 @@ def my_listings(db: DbSession, user: CurrentUser) -> list[ListingCard]:
 def get_listing(listing_id: int, db: DbSession, viewer: OptionalUser) -> ListingRead:
     listing = _get_or_404(db, listing_id)
 
-    # Un anunț nepublicat e vizibil doar proprietarului și adminilor
     if listing.status == ListingStatus.draft:
         if viewer is None or (viewer.id != listing.user_id and not viewer.is_admin):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Anunțul nu există")
 
-    # Vizualizările proprii nu se numără
     if viewer is None or viewer.id != listing.user_id:
         listing.views += 1
         db.commit()
@@ -182,7 +176,6 @@ def update_listing(
     listing = _get_or_404(db, listing_id)
     _require_owner(listing, user)
 
-    # Aceeași regulă ca la /publish: altfel PATCH {"status": "active"} ar ocoli-o
     if payload.status == ListingStatus.active and not listing.images:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "Adaugă cel puțin o poză înainte de publicare"
@@ -226,9 +219,8 @@ def delete_listing(listing_id: int, db: DbSession, user: CurrentUser) -> None:
     _require_owner(listing, user)
 
     owner_id, title = listing.user_id, listing.title
-    db.delete(listing)   # rândurile din car_images dispar prin CASCADE
+    db.delete(listing)
     db.commit()
-    delete_listing_folder(listing_id)   # fișierele de pe disc trebuie șterse separat
-    # Ștergerea făcută de un admin pe anunțul altcuiva e marcată separat, pentru audit
+    delete_listing_folder(listing_id)
     action = "listing.delete" if owner_id == user.id else "admin.listing_delete"
     log_action(action, user.id, id=listing_id, owner=owner_id, title=title)

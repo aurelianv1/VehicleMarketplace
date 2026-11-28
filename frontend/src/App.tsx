@@ -37,13 +37,11 @@ export default function App() {
         <RealtimeProvider>
           <Routes>
             <Route element={<Layout />}>
-              {/* Publice */}
               <Route path="/" element={<Home />} />
               <Route path="/listings/:id" element={<ListingDetail />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
 
-              {/* Doar pentru utilizatori autentificați */}
               <Route element={<ProtectedRoute />}>
                 <Route path="/listings/new" element={<NewListing />} />
                 <Route path="/listings/:id/edit" element={<EditListing />} />

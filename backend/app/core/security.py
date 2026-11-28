@@ -10,7 +10,6 @@ from app.core.config import settings
 ACCESS_TOKEN = "access"
 REFRESH_TOKEN = "refresh"
 
-# bcrypt acceptă cel mult 72 de octeți; restul ar fi ignorat în tăcere
 BCRYPT_MAX_BYTES = 72
 
 
@@ -26,7 +25,6 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
     try:
         return bcrypt.checkpw(_to_bytes(plain_password), password_hash.encode("utf-8"))
     except ValueError:
-        # hash corupt sau în alt format
         return False
 
 

@@ -1,4 +1,3 @@
-// Configurare comună pentru testele end-to-end (rulează într-un Firefox real, fără interfață).
 import { createHmac, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
@@ -6,7 +5,7 @@ import puppeteer from 'puppeteer-core'
 
 export const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
 export const API = process.env.E2E_API_URL ?? 'http://localhost:8000'
-export const APP_NAME = 'Golden Marketplace' // ca în src/lib/brand.ts
+export const APP_NAME = 'Golden Marketplace'
 
 const here = new URL('.', import.meta.url).pathname
 export const REPO_ROOT = new URL('../../', import.meta.url).pathname
@@ -23,18 +22,13 @@ export function launchBrowser() {
   })
 }
 
-/**
- * „Poză de telefon” de peste 5 MB, generată la rulare ca să nu stea 13 MB în git.
- * Zgomotul aleator nu se comprimă, deci fișierul rămâne mare: cel mai rău caz
- * pentru micșorarea din browser (lib/image.ts).
- */
 export function bigImagePath() {
   const path = `${FIXTURES}/mare.png`
   if (existsSync(path)) return path
 
   const width = 3000
   const height = 2000
-  const row = width * 3 + 1 // un octet de filtru (0) la începutul fiecărui rând
+  const row = width * 3 + 1
   const raw = randomBytes(row * height)
   for (let y = 0; y < height; y++) raw[y * row] = 0
 
@@ -59,8 +53,8 @@ export function bigImagePath() {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(width, 0)
   header.writeUInt32BE(height, 4)
-  header[8] = 8 // biți per canal
-  header[9] = 2 // RGB
+  header[8] = 8
+  header[9] = 2
 
   writeFileSync(
     path,
@@ -74,12 +68,6 @@ export function bigImagePath() {
   return path
 }
 
-/**
- * Rezolvă CAPTCHA-ul aplicației așa cum doar cineva cu cheia serverului poate:
- * tokenul conține HMAC(SECRET_KEY, cod:id), iar codul are 4 caractere din 31,
- * deci încercăm toate cele ~920.000 de combinații (sub 2 secunde).
- * Un robot de pe internet nu are SECRET_KEY, așa că nu poate face asta.
- */
 export function solveCaptcha(token) {
   const secret =
     process.env.SECRET_KEY ??

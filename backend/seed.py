@@ -32,7 +32,7 @@ from app.models.payment import Payment
 from app.models.user import User
 from app.services.storage import save_image
 
-random.seed(42)  # aceleași date la fiecare rulare
+random.seed(42)
 
 CITIES = [
     "București", "Cluj-Napoca", "Timișoara", "Iași", "Brașov",
@@ -41,7 +41,6 @@ CITIES = [
 
 COLORS = ["Negru", "Alb", "Gri", "Argintiu", "Albastru", "Roșu", "Verde"]
 
-# (marcă, model, an_min, an_max, preț_min, preț_max, caroserie)
 CARS = [
     ("Volkswagen", "Golf", 2012, 2022, 7000, 24000, BodyType.hatchback),
     ("Volkswagen", "Passat", 2013, 2021, 9000, 26000, BodyType.break_),
@@ -101,7 +100,6 @@ def make_photo(brand: str, model: str, year: int, index: int, seed: int) -> byte
     image = Image.new("RGB", (width, height), base)
     draw = ImageDraw.Draw(image)
 
-    # Gradient vertical simplu
     for y in range(height):
         factor = 1 - (y / height) * 0.55
         draw.line(
@@ -109,7 +107,6 @@ def make_photo(brand: str, model: str, year: int, index: int, seed: int) -> byte
             fill=(int(base[0] * factor), int(base[1] * factor), int(base[2] * factor)),
         )
 
-    # Câteva benzi diagonale, ca fundalul să nu fie plat
     for i in range(-height, width, 90):
         draw.line([(i, height), (i + height, 0)], fill=(255, 255, 255, 8), width=1)
 
@@ -137,7 +134,6 @@ def main() -> None:
         db.execute(delete(Listing))
         db.execute(delete(User))
         db.commit()
-        # Repornim numerotarea, ca id-urile să fie 1, 2, 3...
         for table in ("payments", "messages", "conversations", "favorites", "car_images", "listings", "users"):
             db.execute(text(f"ALTER SEQUENCE {table}_id_seq RESTART WITH 1"))
         db.commit()
@@ -175,7 +171,6 @@ def main() -> None:
             year = random.randint(y_min, y_max)
             age = max(1, 2026 - year)
 
-            # Mașinile mai vechi sunt mai ieftine și au mai mulți kilometri
             wear = (year - y_min) / max(1, y_max - y_min)
             price = int(p_min + (p_max - p_min) * wear * random.uniform(0.75, 1.1))
             mileage = int(age * random.randint(11000, 22000))

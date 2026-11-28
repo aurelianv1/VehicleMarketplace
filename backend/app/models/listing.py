@@ -34,7 +34,6 @@ class Listing(Base, TimestampMixin):
     model: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
     year: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
 
-    # Numeric, nu Float: prețurile nu trebuie să sufere erori de rotunjire
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, index=True)
     currency: Mapped[Currency] = mapped_column(
         SAEnum(Currency, name="currency"), default=Currency.EUR, nullable=False
@@ -48,8 +47,8 @@ class Listing(Base, TimestampMixin):
         SAEnum(Transmission, name="transmission"), nullable=False, index=True
     )
     body_type: Mapped[BodyType | None] = mapped_column(SAEnum(BodyType, name="body_type"))
-    engine_capacity: Mapped[int | None] = mapped_column(Integer)   # cmc
-    horsepower: Mapped[int | None] = mapped_column(Integer)        # CP
+    engine_capacity: Mapped[int | None] = mapped_column(Integer)
+    horsepower: Mapped[int | None] = mapped_column(Integer)
     color: Mapped[str | None] = mapped_column(String(40))
     condition: Mapped[CarCondition] = mapped_column(
         SAEnum(CarCondition, name="car_condition"), default=CarCondition.used, nullable=False
@@ -76,7 +75,6 @@ class Listing(Base, TimestampMixin):
         back_populates="listing", cascade="all, delete-orphan"
     )
 
-    # Index compus: cel mai frecvent filtru din pagina principală
     __table_args__ = (Index("ix_listings_status_created", "status", "created_at"),)
 
     def __repr__(self) -> str:

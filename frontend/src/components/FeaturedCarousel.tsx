@@ -7,15 +7,9 @@ import type { ListingCard } from '../types'
 
 const INTERVAL_MS = 5000
 
-/** `prefers-reduced-motion`: cine a cerut mai puțină mișcare nu primește derulare automată. */
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/**
- * Slideshow cu anunțuri recomandate: trece singur la următorul la 5 secunde,
- * se oprește cât timp mouse-ul sau focusul e pe el, are săgeți și buline.
- * Stilurile sunt în styles/components.css (.carousel-*).
- */
 export default function FeaturedCarousel({ listings, title }: { listings: ListingCard[]; title: string }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -87,7 +81,6 @@ export default function FeaturedCarousel({ listings, title }: { listings: Listin
               />
             ))}
           </div>
-          {/* key={index}: bara de progres repornește la fiecare slide nou */}
           {!paused && !prefersReducedMotion() && (
             <div key={index} className="carousel-progress" style={{ animationDuration: `${INTERVAL_MS}ms` }} />
           )}

@@ -20,7 +20,6 @@ log = logging.getLogger(__name__)
 
 class ConnectionManager:
     def __init__(self) -> None:
-        # Un utilizator poate avea mai multe tab-uri deschise → mai multe conexiuni
         self._connections: dict[int, set[WebSocket]] = defaultdict(set)
 
     def add(self, user_id: int, ws: WebSocket) -> None:
@@ -36,11 +35,10 @@ class ConnectionManager:
 
     async def send_to_users(self, user_ids: list[int], payload: dict[str, Any]) -> None:
         for user_id in set(user_ids):
-            # Copie a setului: o conexiune moartă e scoasă în timpul iterației
             for ws in list(self._connections.get(user_id, ())):
                 try:
                     await ws.send_json(payload)
-                except Exception:  # noqa: BLE001 — tab închis între timp
+                except Exception:  # noqa: BLE001
                     log.info("Conexiune WebSocket închisă pentru utilizatorul %s", user_id)
                     self.remove(user_id, ws)
 

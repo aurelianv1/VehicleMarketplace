@@ -31,7 +31,7 @@ def _set_refresh_cookie(response: Response, user_id: int) -> None:
         value=create_refresh_token(user_id),
         httponly=True,
         samesite="lax",
-        secure=settings.COOKIE_SECURE,  # True în producție, pe HTTPS
+        secure=settings.COOKIE_SECURE,
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600,
         path=settings.REFRESH_COOKIE_PATH,
     )
@@ -48,13 +48,12 @@ def _token_pair(user: User) -> TokenPair:
 @router.get("/captcha")
 def captcha(response: Response) -> dict[str, str]:
     """Un CAPTCHA nou pentru formularul de înregistrare: {token, image (data URL PNG)}."""
-    response.headers["Cache-Control"] = "no-store"  # fiecare cerere trebuie să primească unul nou
+    response.headers["Cache-Control"] = "no-store"
     return create_captcha()
 
 
 @router.post("/register", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
 def register(payload: UserCreate, response: Response, db: DbSession) -> TokenPair:
-    # CAPTCHA înainte de orice altceva: un robot nu află nici măcar dacă emailul există
     try:
         verify_captcha(payload.captcha_token, payload.captcha_answer)
     except CaptchaError as exc:
@@ -86,9 +85,7 @@ def register(payload: UserCreate, response: Response, db: DbSession) -> TokenPai
 def login(payload: UserLogin, response: Response, db: DbSession) -> TokenPair:
     user = db.scalar(select(User).where(User.email == payload.email.lower().strip()))
 
-    # Același mesaj pentru email greșit și parolă greșită, ca să nu dezvăluim ce conturi există
     if user is None or not verify_password(payload.password, user.password_hash):
-        # Încercările eșuate apar în jurnal: un șir lung de la același IP înseamnă ghicire de parole
         log_action("auth.login_failed", level=logging.WARNING, email=payload.email)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email sau parolă incorecte")
 

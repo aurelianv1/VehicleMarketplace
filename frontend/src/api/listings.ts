@@ -1,7 +1,6 @@
 import type { ListingCard, ListingDetail, ListingPayload, ListingStatus, Page } from '../types'
 import { api } from './client'
 
-/** Parametrii acceptați de GET /listings; restul cheilor din URL sunt ignorate. */
 export const LISTING_FILTER_KEYS = [
   'q',
   'brand',
@@ -21,9 +20,6 @@ export type ListingFilterKey = (typeof LISTING_FILTER_KEYS)[number]
 
 export type ListingQuery = Partial<Record<ListingFilterKey | 'sort' | 'page' | 'per_page' | 'promoted', string>>
 
-// GET /listings/{id} incrementează `views` pe server. În dev, React StrictMode rulează
-// efectele de două ori, deci fără asta fiecare deschidere s-ar număra dublu.
-// Două cereri simultane pentru același anunț primesc aceeași promisiune.
 const pendingDetails = new Map<string, Promise<ListingDetail>>()
 
 function getListing(id: number | string) {
@@ -43,13 +39,11 @@ export const listingsApi = {
 
   mine: () => api<ListingCard[]>('/listings/mine'),
 
-  /** Anunțul se creează mereu ca ciornă (draft); se publică după ce are poze. */
   create: (payload: ListingPayload) => api<ListingDetail>('/listings', { method: 'POST', body: payload }),
 
   update: (id: number, payload: Partial<ListingPayload> & { status?: ListingStatus }) =>
     api<ListingDetail>(`/listings/${id}`, { method: 'PATCH', body: payload }),
 
-  /** Eșuează cu 400 dacă anunțul nu are nicio poză. */
   publish: (id: number) => api<ListingDetail>(`/listings/${id}/publish`, { method: 'POST' }),
 
   remove: (id: number) => api<void>(`/listings/${id}`, { method: 'DELETE' }),

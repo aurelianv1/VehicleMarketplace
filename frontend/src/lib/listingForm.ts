@@ -1,10 +1,5 @@
-// Valorile formularului de anunț și validarea lor.
-// Regulile oglindesc ListingBase din backend (schemas/listing.py), ca utilizatorul
-// să primească mesaje clare în română înainte ca serverul să răspundă cu 422.
-
 import type { BodyType, CarCondition, Currency, FuelType, ListingDetail, ListingPayload, Transmission } from '../types'
 
-/** În formular totul e string (așa lucrează <input>); conversia se face în toPayload(). */
 export type ListingFormValues = {
   title: string
   brand: string
@@ -52,7 +47,7 @@ export const formFromListing = (l: ListingDetail): ListingFormValues => ({
   brand: l.brand,
   model: l.model,
   year: String(l.year),
-  price: String(Number(l.price)), // "18500.00" → "18500"
+  price: String(Number(l.price)),
   currency: l.currency,
   mileage_km: String(l.mileage_km),
   fuel_type: l.fuel_type,
@@ -103,21 +98,18 @@ export function validateListing(v: ListingFormValues): ListingFormErrors {
   else if (Number(price) <= 0) errors.price = 'Prețul trebuie să fie mai mare decât 0'
   else if (Number(price) > 99_999_999.99) errors.price = 'Prețul este prea mare'
 
-  // Scoatem cheile fără eroare, ca Object.keys(errors).length să însemne „câte erori”
   return Object.fromEntries(Object.entries(errors).filter(([, msg]) => msg)) as ListingFormErrors
 }
 
 const optionalInt = (v: string) => (v.trim() ? Number(v) : null)
 const optionalText = (v: string) => v.trim() || null
 
-/** Se apelează doar după validateListing() fără erori. */
 export function toPayload(v: ListingFormValues): ListingPayload {
   return {
     title: v.title.trim(),
     brand: v.brand.trim(),
     model: v.model.trim(),
     year: Number(v.year),
-    // Prețul pleacă ca string, ca să nu treacă prin float (backend-ul îl citește ca Decimal)
     price: v.price.trim().replace(',', '.'),
     currency: v.currency,
     mileage_km: Number(v.mileage_km),

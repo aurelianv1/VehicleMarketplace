@@ -17,13 +17,11 @@ from app.core.config import settings
 
 LOG_FILE = settings.log_path / "activity.log"
 
-# IP-ul cererii curente, setat de RequestContextMiddleware; ContextVar e sigur și când
-# mai multe cereri rulează în paralel (fiecare cerere își vede propria valoare)
 client_ip: ContextVar[str] = ContextVar("client_ip", default="-")
 
 _logger = logging.getLogger("activity")
 _logger.setLevel(logging.INFO)
-_logger.propagate = False  # nu se amestecă cu log-urile uvicorn din consolă
+_logger.propagate = False
 if not _logger.handlers:
     handler = RotatingFileHandler(LOG_FILE, maxBytes=1_000_000, backupCount=5, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)-7s | %(message)s", "%Y-%m-%d %H:%M:%S"))
@@ -31,7 +29,7 @@ if not _logger.handlers:
 
 
 def _format_value(value: Any) -> str:
-    text = str(value).replace("\n", " ")  # un rând per acțiune, chiar dacă textul are Enter
+    text = str(value).replace("\n", " ")
     return f'"{text[:80]}"' if " " in text or not text else text[:80]
 
 

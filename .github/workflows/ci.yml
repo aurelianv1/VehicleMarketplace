@@ -1,5 +1,3 @@
-# Integrare continuă: la fiecare push și pull request, GitHub rulează automat
-# testele unitare și build-ul. Un commit care strică ceva apare cu ✗ roșu pe GitHub.
 name: CI
 
 on:
@@ -15,7 +13,6 @@ jobs:
       run:
         working-directory: backend
     env:
-      # Cheie doar pentru teste; cea reală stă în .env, care nu ajunge pe GitHub
       SECRET_KEY: cheie-de-test-pentru-ci-de-cel-putin-32-de-caractere
     steps:
       - uses: actions/checkout@v4

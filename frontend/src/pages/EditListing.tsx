@@ -21,7 +21,6 @@ export default function EditListing() {
   const { id } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
-  // Mesaj venit de la „Adaugă anunț” când pozele sau publicarea au eșuat
   const notice = useFlashNotice()
 
   const [listing, setListing] = useState<ListingDetail | null>(null)
@@ -52,7 +51,6 @@ export default function EditListing() {
   if (loadError) return <div className="py-10"><ErrorMessage message={loadError} /></div>
   if (!listing || !values) return <Spinner />
 
-  // Backend-ul oricum refuză cu 403; aici doar evităm un formular inutil
   if (user && user.id !== listing.owner.id && !user.is_admin) {
     return <div className="py-10"><ErrorMessage message="Nu îți aparține acest anunț" /></div>
   }
@@ -83,7 +81,6 @@ export default function EditListing() {
     setError(null)
     setSaving(true)
     try {
-      // Întâi salvăm eventualele modificări din formular, apoi publicăm
       const found = validateListing(values!)
       setErrors(found)
       if (Object.keys(found).length > 0) {

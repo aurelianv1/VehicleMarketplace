@@ -12,7 +12,6 @@ type Props = {
   onChange: (images: CarImage[]) => void
 }
 
-/** Pozele unui anunț existent: fiecare acțiune se trimite imediat la server. */
 export default function ImageManager({ listingId, images, onChange }: Props) {
   const [busy, setBusy] = useState<string | null>(null)
   const [errors, setErrors] = useState<string[]>([])
@@ -29,7 +28,6 @@ export default function ImageManager({ listingId, images, onChange }: Props) {
     } catch (err) {
       setErrors([err instanceof ApiError ? err.message : 'Operația a eșuat'])
     } finally {
-      // Reîncărcăm mereu de la server: e sursa de adevăr (ex. ce poză a devenit principală)
       await reload().catch(() => {})
       setBusy(null)
       setConfirmDelete(null)

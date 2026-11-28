@@ -10,9 +10,7 @@ type Props = {
   listing: Listing
   showFavorite?: boolean
   onFavoriteChange?: (isFavorite: boolean) => void
-  /** Conținut suplimentar sub card (ex. butoane în „Anunțurile mele”) */
   footer?: ReactNode
-  /** Eticheta de status (ex. „Ciornă”) peste poză */
   badge?: ReactNode
 }
 
@@ -27,7 +25,6 @@ export default function ListingCard({ listing, showFavorite = true, onFavoriteCh
             loading="lazy"
             className="h-full w-full object-cover"
           />
-          {/* Jos pe poză, ca să nu se suprapună cu eticheta de status (sus, în „Anunțurile mele”) */}
           {listing.promoted_until && (
             <span className="absolute bottom-2 left-2 rounded bg-amber-700 px-2 py-0.5 text-xs font-bold text-white shadow" data-testid="promoted-badge">
               ★ Promovat
@@ -47,7 +44,6 @@ export default function ListingCard({ listing, showFavorite = true, onFavoriteCh
         </div>
       </Link>
 
-      {/* Butonul stă în afara <Link>, ca un click pe inimă să nu deschidă anunțul */}
       {showFavorite && (
         <FavoriteButton
           listingId={listing.id}

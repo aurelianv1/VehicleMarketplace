@@ -62,21 +62,17 @@ async def upload_images(
             CarImage.listing_id == listing_id
         )
     )
-    # coalesce(..., -1) acoperă deja anunțul fără poze; un `or -1` aici ar transforma
-    # poziția maximă 0 în -1 (0 e „fals” în Python) și a doua poză ar primi tot 0
     next_position += 1
 
     created: list[CarImage] = []
     max_bytes = settings.MAX_IMAGE_SIZE_MB * 1024 * 1024
     for upload in files:
         try:
-            # Verificările ieftine întâi: extensia și dimensiunea declarată, înainte să citim fișierul
             check_extension(upload.filename)
             if upload.size is not None and upload.size > max_bytes:
                 raise ImageValidationError(f"Fișierul depășește limita de {settings.MAX_IMAGE_SIZE_MB} MB")
             paths = save_image(listing_id, await upload.read())
         except ImageValidationError as exc:
-            # Pozele salvate până acum rămân; raportăm fișierul problematic
             db.commit()
             log_action("image.rejected", user.id, level=logging.WARNING, listing=listing_id, file=upload.filename, reason=str(exc))
             raise HTTPException(
@@ -86,7 +82,6 @@ async def upload_images(
         image = CarImage(
             listing_id=listing_id,
             position=next_position,
-            # Prima poză a anunțului devine automat poza principală
             is_main=(existing == 0 and next_position == 0),
             **paths,
         )
@@ -140,7 +135,6 @@ def delete_image(listing_id: int, image_id: int, db: DbSession, user: CurrentUse
     db.commit()
     log_action("image.delete", user.id, listing=listing_id, image=image_id)
 
-    # Dacă am șters poza principală, prima rămasă îi ia locul
     if was_main:
         replacement = db.scalar(
             select(CarImage)

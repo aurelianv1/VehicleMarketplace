@@ -108,7 +108,6 @@ export default function MyListings() {
                       Editează
                     </Link>
                     {l.status === 'draft' && (
-                      // Publicarea cere poze; fără ele, backend-ul răspunde cu 400 și mesajul apare sus
                       <button type="button" disabled={busy} onClick={() => act(l.id, () => listingsApi.publish(l.id))} className={`${actionClass} text-blue-700`}>
                         Publică
                       </button>

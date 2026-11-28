@@ -16,7 +16,6 @@ async function token(email) {
 const ionTok = await token('ion@example.com')
 const apiGet = async (path, tok = ionTok) => (await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${tok}` } })).json()
 const ionMeBefore = await apiGet('/users/me')
-// Anunțuri rămase de la o rulare întreruptă (ex. oprită la mijloc): le ștergem înainte
 for (const l of await apiGet('/listings/mine')) {
   if (l.title.startsWith('Skoda Octavia e2e')) {
     await fetch(`${API}/listings/${l.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${ionTok}` } })
@@ -40,7 +39,6 @@ const clickText = (t, scope = 'a,button') =>
   }, t, scope)
 const waitText = (t, timeout = 15000) => page.waitForFunction((t) => document.body.innerText.includes(t), { timeout }, t).catch(() => {})
 const setValue = async (sel, value) => {
-  // Ca un utilizator: selectează tot, șterge, scrie (React vede fiecare schimbare)
   await page.focus(sel)
   await page.keyboard.down('Control')
   await page.keyboard.press('a')
@@ -85,7 +83,6 @@ const upload = async (...files) => {
 }
 const lastIonListing = async () => (await apiGet('/listings/mine'))[0]
 
-// ============ A. Validare ============
 await login('ion@example.com')
 await page.goto(`${BASE}/listings/new`, { waitUntil: 'networkidle0' })
 await clickText('Publică anunțul')
@@ -101,20 +98,18 @@ check('A3 an în afara intervalului / preț invalid', t.includes('Anul trebuie s
 const beforeCount = (await apiGet('/listings/mine')).length
 check('A4 nimic trimis la server cu erori', (await apiGet('/listings/mine')).length === beforeCount)
 
-// ============ B. Anunț complet cu 4 poze (inclusiv PNG transparent și poză de 13 MB) ============
 await page.goto(`${BASE}/listings/new`, { waitUntil: 'networkidle0' })
 await fillListing('Skoda Octavia e2e complet', '15750,50')
 await upload('a.jpg', 'b.jpg', 'transparent.png', 'mare.png')
 await page.waitForFunction(() => document.querySelectorAll('[data-testid=pending-images] li').length === 4, { timeout: 20000 }).catch(() => {})
 const pending = await page.$$eval('[data-testid=pending-images] li', (l) => l.length)
 check('B1 4 previzualizări (poza de ~18 MB micșorată, nu respinsă)', pending === 4 && !(await text()).includes('depășește'), pending)
-// a doua poză (b.jpg) devine principală
 await page.evaluate(() => [...document.querySelectorAll('[data-testid=pending-images] button')].find((b) => b.innerText === 'Fă principală').click())
 const firstAlt = await page.$eval('[data-testid=pending-images] li img', (i) => i.src)
 check('B2 „Fă principală” mută poza pe primul loc', (await page.$$eval('[data-testid=pending-images] li', (l) => l[0].innerText)).includes('Principală'))
 await page.click('button[aria-label="Șterge poza 4"]')
 check('B3 ștergere previzualizare', (await page.$$eval('[data-testid=pending-images] li', (l) => l.length)) === 3)
-await upload('mare.png') // o adăugăm înapoi
+await upload('mare.png')
 await page.waitForFunction(() => document.querySelectorAll('[data-testid=pending-images] li').length === 4, { timeout: 20000 }).catch(() => {})
 const sawProgress = []
 const obs = setInterval(async () => {
@@ -140,7 +135,6 @@ await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' })
 check('B11 apare primul în lista publică', (await page.$eval('article h2', (h) => h.innerText)) === 'Skoda Octavia e2e complet')
 void firstAlt
 
-// ============ C. Fișier fals → ciornă + redirect la editare ============
 await page.goto(`${BASE}/listings/new`, { waitUntil: 'networkidle0' })
 await fillListing('Skoda Octavia e2e fals')
 await upload('a.jpg', 'fals.jpg')
@@ -160,7 +154,6 @@ await clickText('Salvează și publică')
 await page.waitForFunction((id) => location.pathname === `/listings/${id}`, { timeout: 10000 }, fakeId).catch(() => {})
 check('C5 „Salvează și publică” → active', (await apiGet(`/listings/${fakeId}`)).status === 'active')
 
-// ============ D. Fără poze: publicare refuzată, ciornă permisă ============
 await page.goto(`${BASE}/listings/new`, { waitUntil: 'networkidle0' })
 await fillListing('Skoda Octavia e2e ciorna')
 await clickText('Publică anunțul')
@@ -176,7 +169,6 @@ check('D3 cardul are eticheta „Ciornă”', (await page.$eval('article', (a) =
 await page.reload({ waitUntil: 'networkidle0' })
 check('D4 mesajul „salvat ca ciornă” nu reapare după F5', !(await text()).includes('salvat ca ciornă'))
 
-// ============ E. Anunțurile mele: acțiuni ============
 const card = (id) => `article:has(a[href="/listings/${id}"])`
 const cardClick = (id, label) =>
   page.evaluate((sel, label) => [...document.querySelector(sel).querySelectorAll('button,a')].find((b) => b.innerText.trim() === label)?.click(), card(id), label)
@@ -199,7 +191,6 @@ check('E6 ciorna ștearsă', (await page.$(card(draftL.id))) === null && (await 
 created.delete(draftL.id)
 await page.screenshot({ path: `${SCREENSHOTS}11-my-listings.png` })
 
-// ============ F. Editare: date + poze ============
 await page.goto(`${BASE}/listings/${newId}/edit`, { waitUntil: 'networkidle0' })
 await setValue('#price', '14900')
 await setValue('#color', '')
@@ -226,13 +217,11 @@ await waitText('nu este o imagine validă')
 check('F5 fișier fals la editare → eroare clară', (await text()).includes('fals.jpg: Fișierul nu este o imagine validă'))
 await page.screenshot({ path: `${SCREENSHOTS}12-edit.png`, fullPage: true })
 
-// ============ G. Fără drept de editare ============
 await login('maria@example.com')
 await page.goto(`${BASE}/listings/${newId}/edit`, { waitUntil: 'networkidle0' })
 await settle()
 check('G1 Maria nu poate edita anunțul lui Ion', (await text()).includes('Nu îți aparține acest anunț') && !(await page.$('#title')))
 
-// ============ H. Favorite ============
 await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' })
 const favIds = await page.$$eval('article a', (a) => a.slice(0, 2).map((x) => x.getAttribute('href').split('/').pop()))
 for (const id of favIds) {
@@ -249,7 +238,6 @@ await page.click(`${card(favIds[1])} button[aria-pressed=true]`)
 await settle()
 check('H3 listă goală → mesaj', (await text()).includes('Nu ai salvat niciun anunț'))
 
-// ============ I. Profil ============
 await login('ion@example.com')
 await page.goto(`${BASE}/profile`, { waitUntil: 'networkidle0' })
 await setValue('#full_name', 'Ion Popescu Test')
@@ -261,7 +249,6 @@ await setValue('#full_name', 'X')
 await clickText('Salvează')
 check('I2 nume prea scurt → eroare', (await text()).includes('minim 2 caractere'))
 
-// ============ J. Mobil: formularul de adăugare ============
 await page.setViewport({ width: 390, height: 844 })
 await page.goto(`${BASE}/listings/new`, { waitUntil: 'networkidle0' })
 check('J1 mobil: fără scroll orizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)))
@@ -270,7 +257,6 @@ await page.screenshot({ path: `${SCREENSHOTS}13-new-mobile.png` })
 check('fără erori în consolă', consoleErrors.length === 0, consoleErrors.join(' | '))
 await browser.close()
 
-// ============ Curățenie ============
 await fetch(`${API}/users/me`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ionTok}` }, body: JSON.stringify({ full_name: ionMeBefore.full_name, phone: ionMeBefore.phone }) })
 for (const id of created) {
   await fetch(`${API}/listings/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${ionTok}` } })

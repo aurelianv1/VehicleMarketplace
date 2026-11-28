@@ -1,6 +1,3 @@
-// Singurul loc cu etichete în română pentru valorile enum din API și cu formatări de afișare.
-// Backend-ul trimite mereu valorile tehnice („petrol”), traducerea se face doar aici.
-
 import type {
   BodyType,
   CarCondition,
@@ -58,13 +55,11 @@ export const SORT_LABELS: Record<SortOption, string> = {
   mileage_asc: 'Kilometraj (mic întâi)',
 }
 
-/** Perechi [valoare, etichetă] pentru <select>, în ordinea din obiect. */
 export const options = <T extends string>(labels: Record<T, string>) =>
   Object.entries(labels) as [T, string][]
 
 const numberFormat = new Intl.NumberFormat('ro-RO')
 
-/** `price` vine din API ca string („18500.00”), pentru că e Decimal în backend. */
 export const formatPrice = (price: string | number, currency: Currency) =>
   `${numberFormat.format(Number(price))} ${currency === 'EUR' ? '€' : 'lei'}`
 
@@ -73,14 +68,12 @@ export const formatKm = (km: number) => `${numberFormat.format(km)} km`
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
 
-/** Etichete corecte gramatical: 1 anunț, 2 anunțuri, 20 de anunțuri. */
 export function pluralListings(n: number) {
   if (n === 1) return '1 anunț'
   const rest = n % 100
   return n > 0 && (rest === 0 || rest >= 20) ? `${n} de anunțuri` : `${n} anunțuri`
 }
 
-/** Sumele de plată vin în cenți (500 → „5 €”), ca la Stripe */
 export const formatCents = (cents: number, currency: string) =>
   `${new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 }).format(cents / 100)} ${currency.toUpperCase() === 'EUR' ? '€' : currency.toUpperCase()}`
 

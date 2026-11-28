@@ -37,8 +37,6 @@ def _get_for_participant(db: Session, conversation_id: int, user: User) -> Conve
             selectinload(Conversation.buyer),
         )
     )
-    # Același 404 și pentru „nu există” și pentru „nu e a ta”: nu dezvăluim ce id-uri există.
-    # Nici adminii nu citesc conversațiile altora.
     if conversation is None or user.id not in (conversation.buyer_id, conversation.seller_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversația nu există")
     return conversation
@@ -83,7 +81,7 @@ def _mark_read(db: Session, conversation: Conversation, reader: User) -> list[in
 def _add_message(db: Session, conversation: Conversation, sender: User, body: str) -> Message:
     message = Message(conversation_id=conversation.id, sender_id=sender.id, body=body)
     db.add(message)
-    db.flush()  # avem nevoie de created_at generat de baza de date
+    db.flush()
     db.refresh(message)
     conversation.last_message_at = message.created_at
     db.commit()
@@ -92,9 +90,6 @@ def _add_message(db: Session, conversation: Conversation, sender: User, body: st
 
 
 def _notify_message(background: BackgroundTasks, conversation: Conversation, message: Message) -> None:
-    # Ambii participanți primesc evenimentul: destinatarul pentru notificare,
-    # expeditorul ca să-și vadă mesajul și în celelalte tab-uri deschise.
-    # BackgroundTasks rulează după trimiterea răspunsului HTTP, în bucla async.
     background.add_task(
         manager.send_to_users,
         [conversation.buyer_id, conversation.seller_id],
@@ -128,8 +123,6 @@ def list_conversations(db: DbSession, user: CurrentUser) -> list[ConversationRea
     if not ids:
         return []
 
-    # Două interogări pentru toate conversațiile (nu câte două per conversație):
-    # ultimul mesaj al fiecăreia (DISTINCT ON e specific PostgreSQL) …
     last_messages = {
         m.conversation_id: m
         for m in db.scalars(
@@ -139,7 +132,6 @@ def list_conversations(db: DbSession, user: CurrentUser) -> list[ConversationRea
             .order_by(Message.conversation_id, Message.id.desc())
         )
     }
-    # … și numărul de mesaje necitite primite
     unread = dict(
         db.execute(
             select(Message.conversation_id, func.count())
@@ -194,7 +186,6 @@ def start_conversation(
         try:
             db.commit()
         except IntegrityError:
-            # Două cereri simultane (dublu-click): constrângerea unică a oprit-o pe a doua
             db.rollback()
             conversation = db.scalar(
                 select(Conversation).where(
@@ -204,7 +195,6 @@ def start_conversation(
 
     message = _add_message(db, conversation, user, payload.body)
     _notify_message(background, conversation, message)
-    # Doar faptul că s-a trimis un mesaj, nu și conținutul: mesajele sunt private
     log_action("message.send", user.id, conversation=conversation.id, listing=listing.id)
     return _detail(db, conversation.id, user)
 

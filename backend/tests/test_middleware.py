@@ -72,7 +72,6 @@ def test_post_from_a_local_file_is_blocked():
 
 
 def test_post_without_origin_is_allowed():
-    # curl / aplicații native: nu vin dintr-un browser, deci nu pot fi CSRF
     assert TestClient(build_app()).post("/actiune").status_code == 200
 
 

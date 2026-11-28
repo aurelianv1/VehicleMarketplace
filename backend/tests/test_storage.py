@@ -49,20 +49,18 @@ def test_transparent_png_gets_white_background():
 
 
 def test_hidden_data_appended_after_image_is_removed(tmp_path):
-    # Steganografie simplă: date ascunse lipite după sfârșitul fișierului PNG
     secret = b"MESAJ-SECRET-ASCUNS-IN-POZA"
     storage = LocalImageStorage(tmp_path, max_image_mb=5)
     paths = storage.save_image(1, png_bytes() + secret)
     for relative in paths.values():
         saved = (tmp_path / relative).read_bytes()
         assert secret not in saved
-        assert saved[:3] == b"\xff\xd8\xff"  # re-codificat ca JPEG nou
+        assert saved[:3] == b"\xff\xd8\xff"
 
 
 def test_exif_metadata_is_removed(tmp_path):
-    # EXIF poate conține locația GPS unde a fost făcută poza
     exif = Image.Exif()
-    exif[0x010F] = "Producator-Telefon"  # Make
+    exif[0x010F] = "Producator-Telefon"
     buffer = BytesIO()
     Image.new("RGB", (40, 30), (10, 120, 200)).save(buffer, format="JPEG", exif=exif)
     assert b"Producator-Telefon" in buffer.getvalue()

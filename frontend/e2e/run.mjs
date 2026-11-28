@@ -1,4 +1,3 @@
-// Rulează toate suitele pe rând și afișează un rezumat. Folosire: npm run e2e [-- auth home]
 import { spawnSync } from 'node:child_process'
 
 const all = ['auth', 'home', 'detail', 'crud', 'messages', 'admin']
@@ -6,8 +5,6 @@ const suites = process.argv.slice(2).length ? process.argv.slice(2) : all
 const here = new URL('.', import.meta.url).pathname
 const results = []
 
-// Testele fac sute de cereri pe minut de pe același IP; cu limita din aplicație (100/min)
-// ar fi blocate. Backend-ul pentru teste se pornește cu o limită mare (vezi e2e/README.md).
 const { API } = await import('./config.mjs')
 const probe = await fetch(`${API}/listings?per_page=1`).catch(() => null)
 const limit = Number(probe?.headers.get('x-ratelimit-limit') ?? 0)

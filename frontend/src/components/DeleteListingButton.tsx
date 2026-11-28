@@ -6,11 +6,9 @@ import { listingsApi } from '../api/listings'
 
 type Props = {
   listingId: number
-  /** Proprietarul e dus la „Anunțurile mele”; adminul (anunțul altcuiva) la lista publică */
   isOwner: boolean
 }
 
-/** Ștergere cu confirmare în doi pași (fără window.confirm, ca să arate la fel peste tot). */
 export default function DeleteListingButton({ listingId, isOwner }: Props) {
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)

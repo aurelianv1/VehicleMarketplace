@@ -1,4 +1,3 @@
-// Drepturile administratorului în interfață.
 import { existsSync, readFileSync } from 'node:fs'
 
 import { API, BASE, FIXTURES, UPLOADS, launchBrowser } from './config.mjs'
@@ -16,7 +15,6 @@ async function token(email) {
 const mariaTok = await token('maria@example.com')
 const created = new Set()
 
-/** Un anunț activ al Mariei, cu o poză, creat doar pentru test. */
 async function mariaListing(title) {
   const auth = { Authorization: `Bearer ${mariaTok}` }
   const l = await (await fetch(`${API}/listings`, {
@@ -59,14 +57,12 @@ const open = async (id) => {
 
 const target = await mariaListing('Anunț de test admin e2e')
 
-// 1. Cine NU vede butonul de ștergere
 await open(target.id)
 check('anonim: fără „Șterge” și fără „Editează”', !(await text()).includes('Șterge anunțul') && !(await text()).includes('Editează anunțul'))
 await login('ion@example.com')
 await open(target.id)
 check('alt utilizator (Ion): fără „Șterge” și fără „Editează”', !(await text()).includes('Șterge anunțul') && !(await text()).includes('Editează anunțul'))
 
-// 2. Adminul vede butoanele, iar „Renunță” anulează
 await login('admin@example.com')
 await open(target.id)
 check('admin: „Editează” și „Șterge anunțul (administrator)”', (await text()).includes('Editează anunțul') && (await text()).includes('Șterge anunțul (administrator)'))
@@ -75,7 +71,6 @@ check('ștergerea cere confirmare', (await text()).includes('Ștergi definitiv a
 await clickText('Renunță')
 check('„Renunță” → anunțul rămâne', !(await text()).includes('Ștergi definitiv') && (await fetch(`${API}/listings/${target.id}`)).status === 200)
 
-// 3. Adminul șterge anunțul altcuiva
 check('folderul cu poze există înainte', existsSync(`${UPLOADS}/${target.id}`))
 await clickText('Șterge anunțul (administrator)')
 await clickText('Da, șterge')
@@ -88,7 +83,6 @@ created.delete(target.id)
 await page.reload({ waitUntil: 'networkidle0' })
 check('mesajul nu reapare după F5', !(await text()).includes('Anunțul a fost șters.'))
 
-// 4. Proprietarul își șterge anunțul din pagina lui → „Anunțurile mele”
 const own = await mariaListing('Anunț propriu de test e2e')
 await login('maria@example.com')
 await open(own.id)
@@ -103,7 +97,6 @@ created.delete(own.id)
 check('fără erori în consolă', consoleErrors.length === 0, consoleErrors.join(' | '))
 await browser.close()
 
-// Curățenie, dacă testul s-a oprit înainte de ștergere
 for (const id of created) await fetch(`${API}/listings/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${mariaTok}` } })
 
 console.log(failures ? `\n${failures} verificări au eșuat` : '\nToate verificările au trecut')

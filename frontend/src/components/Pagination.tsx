@@ -4,7 +4,6 @@ type Props = {
   onChange: (page: number) => void
 }
 
-/** Paginile din jurul celei curente, cu „…” între ele: 1 … 4 5 [6] 7 8 … 20 */
 function pageNumbers(page: number, pages: number): (number | '…')[] {
   const wanted = new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2])
   const sorted = [...wanted].filter((p) => p >= 1 && p <= pages).sort((a, b) => a - b)

@@ -4,7 +4,6 @@ import { api } from './client'
 export const imagesApi = {
   list: (listingId: number) => api<CarImage[]>(`/listings/${listingId}/images`),
 
-  /** Câmpul `files` e repetabil în multipart; backend-ul validează conținutul real cu Pillow. */
   upload: (listingId: number, files: Blob[]) => {
     const form = new FormData()
     files.forEach((file, i) => form.append('files', file, file instanceof File ? file.name : `poza-${i + 1}.jpg`))

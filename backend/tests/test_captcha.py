@@ -30,7 +30,6 @@ def test_create_returns_png_image_and_token_without_the_code():
     assert result["image"].startswith("data:image/png;base64,")
     png = base64.b64decode(result["image"].split(",", 1)[1])
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
-    # Tokenul se poate decoda de oricine, dar conține doar amprenta, nu codul
     payload = jwt.decode(result["token"], options={"verify_signature": False})
     assert set(payload) == {"type", "jti", "h", "exp"}
 
